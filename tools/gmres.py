@@ -6,6 +6,7 @@ Usage:
   tools/gmres.py script <name> [--folder Name]
   tools/gmres.py object <name> [--events create,step,...] [--persistent] [--visible] [--folder Name]
   tools/gmres.py room <name> [--instances obj_a,obj_b] [--folder Name]
+  tools/gmres.py included <file in datafiles>
   tools/gmres.py remove <name>
 
 Formats copy what GameMaker LTS 2026 itself writes. Write the .gml files yourself; none are created.
@@ -25,6 +26,8 @@ EVENTS = {
     'step': (3, 0, 'Step_0.gml'),
     'draw': (8, 0, 'Draw_0.gml'),
     'draw_gui': (8, 64, 'Draw_64.gml'),
+    'draw_gui_begin': (8, 74, 'Draw_74.gml'),
+    'draw_gui_end': (8, 75, 'Draw_75.gml'),
     'async_http': (7, 62, 'Other_62.gml'),
     'async_networking': (7, 68, 'Other_68.gml'),
     'cleanup': (12, 0, 'CleanUp_0.gml'),
@@ -123,6 +126,16 @@ def add_room(project, name, instances, folder):
     project['RoomOrderNodes'].append({'roomId': {'name': name, 'path': path}})
 
 
+def add_included(project, name):
+    if not (ROOT / 'datafiles' / name).exists():
+        raise SystemExit(f'datafiles/{name} does not exist')
+    project['IncludedFiles'] = [f for f in project['IncludedFiles'] if f['name'] != name]
+    project['IncludedFiles'].append({
+        '$GMIncludedFile': '', '%Name': name, 'CopyToMask': -1, 'filePath': 'datafiles', 'name': name,
+        'resourceType': 'GMIncludedFile', 'resourceVersion': '2.0',
+    })
+
+
 def remove(project, name):
     project['resources'] = [r for r in project['resources'] if r['id']['name'] != name]
     project['RoomOrderNodes'] = [n for n in project['RoomOrderNodes'] if n['roomId']['name'] != name]
@@ -130,7 +143,7 @@ def remove(project, name):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('kind', choices=['folder', 'script', 'object', 'room', 'remove'])
+    parser.add_argument('kind', choices=['folder', 'script', 'object', 'room', 'included', 'remove'])
     parser.add_argument('name')
     parser.add_argument('--folder')
     parser.add_argument('--events', default='')
@@ -151,6 +164,8 @@ def main():
         add_object(project, args.name, events, args.persistent, args.visible, args.folder)
     elif args.kind == 'room':
         add_room(project, args.name, [i for i in args.instances.split(',') if i], args.folder)
+    elif args.kind == 'included':
+        add_included(project, args.name)
     else:
         remove(project, args.name)
     save(PROJECT, project)

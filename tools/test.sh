@@ -47,11 +47,15 @@ if [ -n "${GM48_TEST_PREPARE:-}" ]; then
   (cd "$WORK/project" && eval "$GM48_TEST_PREPARE") || exit 2
 fi
 
+# Use the signed-in GameMaker user's licence file, so a run never waits on the licence server.
 LICENSE_ARGS=()
-if [ "$TARGET" = "windows" ]; then
-  LICENSE_FILE="$(ls -d "$APPDATA"/GameMakerStudio2-LTS2026/*_*/licence.plist 2>/dev/null | head -1)"
-  [ -n "$LICENSE_FILE" ] && LICENSE_ARGS=(--license "$LICENSE_FILE")
-fi
+case "$TARGET" in
+  windows) LICENSE_GLOB="$APPDATA/GameMakerStudio2-LTS2026" ;;
+  mac) LICENSE_GLOB="$HOME/Library/Application Support/GameMakerStudio2-LTS2026" ;;
+  *) LICENSE_GLOB="$HOME/.config/GameMakerStudio2-LTS2026" ;;
+esac
+LICENSE_FILE="$(ls -d "$LICENSE_GLOB"/*_*/licence.plist 2>/dev/null | head -1)"
+[ -n "$LICENSE_FILE" ] && LICENSE_ARGS=(--license "$LICENSE_FILE")
 
 cd "$WORK/project" || exit 2
 for attempt in $(seq 1 "$ATTEMPTS"); do
