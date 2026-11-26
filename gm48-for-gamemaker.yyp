@@ -260,6 +260,12 @@
     },
     {
       "id": {
+        "name": "gm48_test_catalog",
+        "path": "scripts/gm48_test_catalog/gm48_test_catalog.yy"
+      }
+    },
+    {
+      "id": {
         "name": "gm48_test_core",
         "path": "scripts/gm48_test_core/gm48_test_core.yy"
       }

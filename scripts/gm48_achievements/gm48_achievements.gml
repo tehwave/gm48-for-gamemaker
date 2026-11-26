@@ -2,7 +2,7 @@
 ///
 /// Call award(uuid) from gameplay when the condition is met; it is safe to call every Step
 /// while the condition stays true. Show earned(uuid) only after the server confirms it.
-/// items lists every achievement: uuid, name, description, earned.
+/// items lists every achievement from global.gm48.catalog: uuid, name, description, earned.
 /// Copy each achievement's UUID from your game's dashboard on gm48.net.
 ///
 /// @param {Struct.GM48} _core
@@ -40,14 +40,15 @@ function GM48Achievements(_core) constructor {
         return array_contains(_failed, _uuid);
     };
 
-    /// Reload the achievements and which ones the player has. Call from a button, not every Step.
+    /// Reload which achievements the player has. Signing in calls this; call it from a
+    /// button, not every Step. The achievements themselves come from global.gm48.catalog.
     static refresh = function() {
         if (!_client.ready || _loading) return false;
         var _owner = self; // a struct literal's self is the literal, not this module
         _loading = _client._request({
-            kind: "achievement_catalog", method: "GET", path: "games/" + string(_client.config.game_id) + "/achievements",
+            kind: "achievement_owned", method: "GET", path: "games/" + string(_client.config.game_id) + "/achievements/me",
             body: "", content_type: "",
-            done: method({ owner: _owner }, function(_status, _data, _text) { owner._catalog(_status, _data); }),
+            done: method({ owner: _owner }, function(_status, _data, _text) { owner._owned(_status, _data); }),
         });
         return _loading;
     };
@@ -56,10 +57,10 @@ function GM48Achievements(_core) constructor {
     /// Failures wait for retry(), so a Step event cannot send a failing award every frame.
     /// @param {String} _uuid
     static award = function(_uuid) {
-        if (!_client.ready || array_length(items) == 0) return false;
+        if (!_client.ready || !_client.catalog.loaded) return false;
         if (earned(_uuid) || pending(_uuid)) return true;
         if (failed(_uuid)) return false;
-        if (find(_uuid) < 0 || !gm48_uuid(_uuid)) {
+        if (find(_uuid) < 0) {
             _fail(_uuid, "That achievement UUID isn't in this game. Copy it from your game's dashboard on gm48.net.");
             return false;
         }
@@ -83,32 +84,19 @@ function GM48Achievements(_core) constructor {
         for (var _i = 0; _i < array_length(_previous); ++_i) award(_previous[_i]);
     };
 
-    static _catalog = function(_status, _data) {
-        var _rows = gm48_field(_data, "data");
-        if (_status != 200 || !is_array(_rows)) {
-            _loading = false;
-            _client.last_error = "Could not load achievements. Try again.";
-            return;
-        }
+    /// The catalog arrived: list every achievement, keeping what is already known as earned.
+    static _on_catalog = function() {
         var _items = [];
+        var _rows = _client.catalog.achievements;
         for (var _i = 0; _i < array_length(_rows); ++_i) {
-            var _row = _rows[_i];
-            var _uuid = gm48_field(_row, "uuid", "");
-            if (!gm48_uuid(_uuid)) continue;
             array_push(_items, {
-                uuid: _uuid,
-                name: string(gm48_field(_row, "name", "")),
-                description: string(gm48_field(_row, "description", "")),
-                earned: earned(_uuid),
+                uuid: _rows[_i].uuid,
+                name: _rows[_i].name,
+                description: _rows[_i].description,
+                earned: earned(_rows[_i].uuid),
             });
         }
         items = _items;
-        var _owner = self;
-        _client._request({
-            kind: "achievement_owned", method: "GET", path: "games/" + string(_client.config.game_id) + "/achievements/me",
-            body: "", content_type: "",
-            done: method({ owner: _owner }, function(_status, _data, _text) { owner._owned(_status, _data); }),
-        });
     };
 
     static _owned = function(_status, _data) {
@@ -163,7 +151,7 @@ function GM48Achievements(_core) constructor {
     };
 
     static _on_signed_out = function() {
-        items = [];
+        for (var _i = 0; _i < array_length(items); ++_i) items[_i].earned = false;
         _pending = [];
         _failed = [];
         _loading = false;

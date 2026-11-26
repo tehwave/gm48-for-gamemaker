@@ -23,6 +23,10 @@ function GM48(_config) constructor {
     user = { id: 0, name: "", avatar: "" };
     code = undefined;       // { user_code, verification_uri, verification_uri_complete, expires_at } while waiting
 
+    // What the game's page on gm48.net shows, loaded at start without a sign-in:
+    // achievements: [{ uuid, name, description, icon_url }], leaderboards: [{ id, name, descending }].
+    catalog = { loaded: false, failed: false, name: "", achievements: [], leaderboards: [] };
+
     // Modules, each undefined unless turned on in gm48_config().modules.
     leaderboards = undefined;
     achievements = undefined;
@@ -61,8 +65,41 @@ function GM48(_config) constructor {
 
     /// Restore a saved sign-in (desktop builds). obj_gm48 calls this once.
     static start = function() {
+        load_catalog();
         var _saved = _load_tokens();
         if (!is_undefined(_saved)) _restore(_saved);
+    };
+
+    /// Load the game's achievements and leaderboards from gm48.net. start() calls this;
+    /// call it again from a Retry button when catalog.failed is true. Needs no sign-in.
+    /// @return {Bool}
+    static load_catalog = function() {
+        var _owner = self; // a struct literal's self is the literal, not this client
+        catalog.failed = false;
+        return _request_public({
+            kind: "catalog", method: "GET", path: "games/" + string(config.game_id), body: "", content_type: "",
+            done: method({ owner: _owner }, function(_status, _data, _text) { owner._received_catalog(_status, _data); }),
+        });
+    };
+
+    /// An achievement from the catalog by UUID, or undefined.
+    /// @param {String} _uuid
+    /// @return {Struct|Undefined} { uuid, name, description, icon_url }
+    static find_achievement = function(_uuid) {
+        for (var _i = 0; _i < array_length(catalog.achievements); ++_i) {
+            if (catalog.achievements[_i].uuid == _uuid) return catalog.achievements[_i];
+        }
+        return undefined;
+    };
+
+    /// A leaderboard from the catalog by ID, or undefined.
+    /// @param {Real} _id
+    /// @return {Struct|Undefined} { id, name, descending }
+    static find_leaderboard = function(_id) {
+        for (var _i = 0; _i < array_length(catalog.leaderboards); ++_i) {
+            if (catalog.leaderboards[_i].id == _id) return catalog.leaderboards[_i];
+        }
+        return undefined;
     };
 
     /// Ask gm48.net for a sign-in code. Returns false when sign-in cannot start.
@@ -182,6 +219,14 @@ function GM48(_config) constructor {
         return true;
     };
 
+    /// Queue a request anyone may make, signed in or not. It is sent without the
+    /// player's token, survives sign-in and sign-out, and its reply is never dropped.
+    static _request_public = function(_job) {
+        _job.public = true;
+        _enqueue(_job);
+        return true;
+    };
+
     /// The scopes sign-in asks for: me, plus one per enabled module.
     static _scopes = function() {
         var _scopes = "me";
@@ -195,7 +240,7 @@ function GM48(_config) constructor {
     static _received = function(_job, _status, _text) {
         if (is_undefined(_job)) return;
         if (_job == _active) _active = undefined;
-        if (_job.generation != session_generation) {
+        if (_job.generation != session_generation && !_job.public) {
             _pump();
             return; // a reply from a session that has since ended
         }
@@ -217,6 +262,7 @@ function GM48(_config) constructor {
         if (!variable_struct_exists(_job, "generation")) _job.generation = session_generation;
         if (!variable_struct_exists(_job, "retried")) _job.retried = false;
         if (!variable_struct_exists(_job, "oauth")) _job.oauth = false;
+        if (!variable_struct_exists(_job, "public")) _job.public = false;
         if (_front) {
             array_insert(_queue, 0, _job);
         } else {
@@ -236,7 +282,7 @@ function GM48(_config) constructor {
         _headers[? "Accept"] = "application/json";
         if (_job.content_type == "form") _headers[? "Content-Type"] = "application/x-www-form-urlencoded";
         if (_job.content_type == "json") _headers[? "Content-Type"] = "application/json";
-        if (!_job.oauth && _access != "") _headers[? "Authorization"] = "Bearer " + _access;
+        if (!_job.oauth && !_job.public && _access != "") _headers[? "Authorization"] = "Bearer " + _access;
         _job.sent_at = _now();
         _active = _job;
         _job.request_id = _send_http(_url, _job.method, _headers, _job.body);
@@ -386,6 +432,37 @@ function GM48(_config) constructor {
         if (variable_struct_exists(_job, "done")) _job.done(_status, _data, _text);
     };
 
+    static _received_catalog = function(_status, _data) {
+        var _game = gm48_field(_data, "data");
+        if (_status != 200 || !is_struct(_game)) {
+            catalog.failed = true;
+            last_error = "Could not load this game from gm48.net.";
+            return;
+        }
+        var _achievements = [], _leaderboards = [];
+        var _rows = gm48_field(_game, "achievements", []);
+        for (var _i = 0; is_array(_rows) && _i < array_length(_rows); ++_i) {
+            var _uuid = gm48_field(_rows[_i], "uuid", "");
+            if (!gm48_uuid(_uuid)) continue;
+            array_push(_achievements, {
+                uuid: _uuid,
+                name: string(gm48_field(_rows[_i], "name", "")),
+                description: string(gm48_field(_rows[_i], "description", "")),
+                icon_url: string(gm48_field(gm48_field(_rows[_i], "icons"), "small", "")),
+            });
+        }
+        _rows = gm48_field(_game, "leaderboards", []);
+        for (var _i = 0; is_array(_rows) && _i < array_length(_rows); ++_i) {
+            array_push(_leaderboards, {
+                id: gm48_field(_rows[_i], "id", 0),
+                name: string(gm48_field(_rows[_i], "name", "")),
+                descending: gm48_field(_rows[_i], "is_sorting_descending", true) == true,
+            });
+        }
+        catalog = { loaded: true, failed: false, name: string(gm48_field(_game, "name", "")), achievements: _achievements, leaderboards: _leaderboards };
+        if (is_struct(achievements)) achievements._on_catalog();
+    };
+
     static _store_tokens = function(_data) {
         _access = _data.access_token;
         var _refresh = gm48_field(_data, "refresh_token");
@@ -416,8 +493,9 @@ function GM48(_config) constructor {
 
     static _clear_session = function() {
         session_generation += 1;
-        _queue = [];
-        _active = undefined;
+        // Public requests (the catalog) are not the player's, so they stay queued.
+        _queue = array_filter(_queue, function(_job) { return _job.public; });
+        if (!is_undefined(_active) && !_active.public) _active = undefined;
         _after_refresh = undefined;
         _access = "";
         _refresh_token = "";
