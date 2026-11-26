@@ -52,8 +52,9 @@ fi
 cd "$WORK/project" || exit 2
 for attempt in $(seq 1 "$ATTEMPTS"); do
   rm -rf "$WORK/cache" output
+  # perl's alarm gives each attempt a time limit; macOS has no `timeout`.
   DOTNET_EnableWriteXorExecute=0 DOTNET_PROCESSOR_COUNT=1 \
-    gm-cli run --target "$TARGET" --cache-dir "$WORK/cache" ${LICENSE_ARGS[@]+"${LICENSE_ARGS[@]}"} gm48-for-gamemaker.yyp > "$LOG" 2>&1
+    perl -e 'alarm shift; exec @ARGV' "${ATTEMPT_SECONDS:-300}" gm-cli run --target "$TARGET" --cache-dir "$WORK/cache" ${LICENSE_ARGS[@]+"${LICENSE_ARGS[@]}"} gm48-for-gamemaker.yyp > "$LOG" 2>&1
   line="$(grep -a -o "$MARKER [A-Z].*" "$LOG" | tail -1)"
   if [ -n "$line" ]; then
     echo "$line"
@@ -62,6 +63,7 @@ for attempt in $(seq 1 "$ATTEMPTS"); do
       *) echo "log: $LOG" >&2; exit 1 ;;
     esac
   fi
+  pkill -f "$WORK/cache" 2>/dev/null
   echo "attempt $attempt: no result line ($(grep -a -c 'AccessViolation\|exited with non-zero' "$LOG") crash lines)" >&2
 done
 echo "No result after $ATTEMPTS attempts. Log: $LOG" >&2

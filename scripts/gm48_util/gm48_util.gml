@@ -1,0 +1,74 @@
+/// Small helpers used by gm48 for GameMaker. You do not need to call these.
+
+/// URL-encode the UTF-8 bytes of a string, for form bodies and query strings.
+/// @param {String} _text
+/// @return {String}
+function gm48_url_encode(_text) {
+    var _hex = "0123456789ABCDEF", _result = "";
+    var _length = string_byte_length(_text);
+    for (var _i = 1; _i <= _length; ++_i) {
+        var _byte = string_byte_at(_text, _i);
+        if ((_byte >= 65 && _byte <= 90) || (_byte >= 97 && _byte <= 122)
+            || (_byte >= 48 && _byte <= 57) || _byte == 45 || _byte == 46 || _byte == 95 || _byte == 126) {
+            _result += chr(_byte);
+        } else {
+            _result += "%" + string_char_at(_hex, (_byte div 16) + 1) + string_char_at(_hex, (_byte mod 16) + 1);
+        }
+    }
+    return _result;
+}
+
+/// Build an application/x-www-form-urlencoded body from a struct.
+/// @param {Struct} _fields
+/// @return {String}
+function gm48_form(_fields) {
+    var _names = variable_struct_get_names(_fields);
+    var _body = "";
+    for (var _i = 0; _i < array_length(_names); ++_i) {
+        if (_i > 0) _body += "&";
+        _body += gm48_url_encode(_names[_i]) + "=" + gm48_url_encode(string(_fields[$ _names[_i]]));
+    }
+    return _body;
+}
+
+/// Parse JSON text, or return undefined when it is not JSON (an HTML error page, say).
+/// @param {String} _text
+function gm48_json(_text) {
+    if (!is_string(_text) || _text == "") return undefined;
+    try {
+        return json_parse(_text);
+    } catch (_exception) {
+        return undefined;
+    }
+}
+
+/// Whether a value looks like a UUID, such as an achievement ID.
+/// @param {Any} _value
+/// @return {Bool}
+function gm48_uuid(_value) {
+    if (!is_string(_value) || string_length(_value) != 36) return false;
+    for (var _i = 1; _i <= 36; ++_i) {
+        var _char = string_lower(string_char_at(_value, _i));
+        if (_i == 9 || _i == 14 || _i == 19 || _i == 24) {
+            if (_char != "-") return false;
+        } else if (string_pos(_char, "0123456789abcdef") == 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/// The current time as Unix seconds (UTC), for token expiry that survives restarts.
+/// @return {Real}
+function gm48_now() {
+    var _zone = date_get_timezone();
+    date_set_timezone(timezone_utc);
+    var _seconds = floor((date_current_datetime() - date_create_datetime(1970, 1, 1, 0, 0, 0)) * 86400);
+    date_set_timezone(_zone);
+    return _seconds;
+}
+
+/// Read a field from a struct, or a fallback when it is missing.
+function gm48_field(_struct, _name, _fallback = undefined) {
+    return (is_struct(_struct) && variable_struct_exists(_struct, _name)) ? _struct[$ _name] : _fallback;
+}

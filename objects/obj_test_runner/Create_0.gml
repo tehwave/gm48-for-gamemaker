@@ -1,5 +1,13 @@
 /// @description Runs every test suite once, prints one result line, then quits.
+// An uncaught runtime error would open GameMaker's error dialog and wait forever.
+exception_unhandled_handler(function(_exception) {
+    show_debug_message("GM48TESTS FAIL unhandled: " + string(_exception.longMessage));
+    game_end();
+    return 0;
+});
 show_debug_message(gm48_run_suites([
     gm48_test_smoke,
+    gm48_test_util,
+    gm48_test_core,
 ]));
 game_end();

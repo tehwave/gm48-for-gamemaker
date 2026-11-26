@@ -1,0 +1,463 @@
+/// gm48 for GameMaker: the client that obj_gm48 creates as global.gm48.
+///
+/// START HERE: fill in gm48_config, put obj_gm48 first in your first room, then use
+/// global.gm48 from your own objects. Every call returns at once; replies arrive in
+/// obj_gm48's Async events, so your game keeps running while gm48.net answers.
+///
+/// Sign-in uses a short code the player approves on gm48.net (the OAuth device grant).
+/// It works the same in desktop and browser builds, and your build carries no secrets.
+/// Members that start with an underscore are internal; you do not need them.
+
+#macro GM48_VERSION "0.1.0"
+
+/// @param {Struct} _config The struct from gm48_config().
+function GM48(_config) constructor {
+    config = _config;
+
+    // What your game reads.
+    phase = "signed_out";   // signed_out, requesting_code, waiting, loading_profile, ready
+    ready = false;          // true once the player is signed in and their profile is loaded
+    message = "Sign in with your gm48.net account.";
+    last_error = "";
+    session_generation = 0; // changes on sign-in and sign-out; reset player progress when it does
+    user = { id: 0, name: "", avatar: "" };
+    code = undefined;       // { user_code, verification_uri, verification_uri_complete, expires_at } while waiting
+
+    // Modules, each undefined unless turned on in gm48_config().modules.
+    leaderboards = undefined;
+    achievements = undefined;
+    multiplayer = undefined;
+
+    // Internal state. Tokens never leave this struct, never reach logs, and are only
+    // written to disk in desktop builds (see _storage_allowed).
+    _access = "";
+    _refresh_token = "";
+    _expires_at = 0;
+    _queue = [];
+    _active = undefined;
+    _after_refresh = undefined;
+    _device_code = "";
+    _interval = 5;
+    _next_poll = 0;
+    _polling = false;
+
+    // Seams that tests replace.
+    _send_http = function(_url, _method, _headers, _body) {
+        return http_request(_url, _method, _headers, _body);
+    };
+    _now = function() {
+        return current_time;
+    };
+    _is_browser = function() {
+        return os_browser != browser_not_a_browser;
+    };
+
+    #region Public
+
+    /// Restore a saved sign-in (desktop builds). obj_gm48 calls this once.
+    static start = function() {
+        var _saved = _load_tokens();
+        if (!is_undefined(_saved)) _restore(_saved);
+    };
+
+    /// Ask gm48.net for a sign-in code. Returns false when sign-in cannot start.
+    static sign_in = function() {
+        if (phase != "signed_out") return false;
+        if (config.game_id <= 0 || config.client_id == "") {
+            _fail_sign_in("Fill in your Game ID and Client ID in gm48_config.");
+            return false;
+        }
+        if (string_pos("https://", config.base_url) != 1 && string_pos("http://", config.base_url) != 1) {
+            _fail_sign_in("Set base_url in gm48_config to the gm48.net address.");
+            return false;
+        }
+        last_error = "";
+        _request_code();
+        return true;
+    };
+
+    /// Open the gm48.net page where the player approves the code, with the code filled in.
+    static open_sign_in_page = function() {
+        if (is_undefined(code)) return false;
+        url_open(code.verification_uri_complete != "" ? code.verification_uri_complete : code.verification_uri);
+        return true;
+    };
+
+    /// Stop waiting for the player to approve the code.
+    static cancel_sign_in = function() {
+        if (phase != "requesting_code" && phase != "waiting") return;
+        session_generation += 1;
+        _queue = [];
+        _active = undefined;
+        _reset_code();
+        phase = "signed_out";
+        message = "Sign-in cancelled.";
+    };
+
+    /// Sign the player out and forget their tokens.
+    static sign_out = function() {
+        var _was_ready = ready;
+        _clear_session();
+        _delete_tokens();
+        message = "Signed out.";
+        last_error = "";
+        if (_was_ready) _each_module("_on_signed_out");
+    };
+
+    /// Try again after a failure: resumes a saved session or starts sign-in.
+    static retry = function() {
+        if (phase == "signed_out") {
+            if (_access != "") {
+                _check_session();
+            } else {
+                sign_in();
+            }
+        }
+        _each_module("retry");
+    };
+
+    /// Drop queued requests. obj_gm48's Clean Up event calls this.
+    static dispose = function() {
+        _queue = [];
+        _active = undefined;
+        _after_refresh = undefined;
+    };
+
+    /// Advance polling, timeouts and modules. obj_gm48's Step event calls this.
+    static step = function() {
+        if (!is_undefined(_active) && _now() - _active.sent_at > 30000) {
+            _received(_active, 0, "");
+        }
+        if (phase == "waiting" && !is_undefined(code)) {
+            if (_now() >= code.expires_at) {
+                _request_code();
+            } else if (!_polling && _now() >= _next_poll) {
+                _polling = true;
+                _enqueue({
+                    kind: "device_token", oauth: true, method: "POST", path: "oauth/token", content_type: "form",
+                    body: "grant_type=" + gm48_url_encode("urn:ietf:params:oauth:grant-type:device_code")
+                        + "&client_id=" + gm48_url_encode(config.client_id)
+                        + "&device_code=" + gm48_url_encode(_device_code),
+                });
+            }
+        }
+        _each_module("_step");
+    };
+
+    /// obj_gm48's Async HTTP event passes async_load here.
+    static http_event = function(_map) {
+        if (is_undefined(_active) || _map[? "id"] != _active.request_id) return;
+        var _status = _map[? "status"];
+        if (_status == 1) return; // still downloading
+        if (_status < 0) {
+            _received(_active, 0, "");
+        } else {
+            _received(_active, _map[? "http_status"], _map[? "result"]);
+        }
+    };
+
+    /// obj_gm48's Async Networking event passes async_load here (multiplayer's relay socket).
+    static network_event = function(_map) {
+        if (!is_undefined(multiplayer)) multiplayer._network_event(_map);
+    };
+
+    #endregion
+
+    #region For modules
+
+    /// Queue an API request for the signed-in player. The job is a struct with kind, method,
+    /// path (after /api/v4/), body, content_type ("form", "json" or "") and done(status, data, text).
+    static _request = function(_job) {
+        if (!ready) return false;
+        _enqueue(_job);
+        return true;
+    };
+
+    /// The scopes sign-in asks for: me, plus one per enabled module.
+    static _scopes = function() {
+        var _scopes = "me";
+        if (config.modules.leaderboards) _scopes += " leaderboards";
+        if (config.modules.achievements) _scopes += " achievements";
+        if (config.modules.multiplayer) _scopes += " multiplayer";
+        return _scopes;
+    };
+
+    /// Handle the reply to a job. http_event calls this; tests call it directly.
+    static _received = function(_job, _status, _text) {
+        if (is_undefined(_job)) return;
+        if (_job == _active) _active = undefined;
+        if (_job.generation != session_generation) {
+            _pump();
+            return; // a reply from a session that has since ended
+        }
+        var _data = gm48_json(_text);
+        switch (_job.kind) {
+            case "device_code": _received_code(_status, _data); break;
+            case "device_token": _received_token(_status, _data); break;
+            case "refresh": _received_refresh(_status, _data); break;
+            default: _received_api(_job, _status, _data, _text); break;
+        }
+        _pump();
+    };
+
+    #endregion
+
+    #region Internal
+
+    static _enqueue = function(_job, _front = false) {
+        if (!variable_struct_exists(_job, "generation")) _job.generation = session_generation;
+        if (!variable_struct_exists(_job, "retried")) _job.retried = false;
+        if (!variable_struct_exists(_job, "oauth")) _job.oauth = false;
+        if (_front) {
+            array_insert(_queue, 0, _job);
+        } else {
+            array_push(_queue, _job);
+        }
+        _pump();
+    };
+
+    static _pump = function() {
+        if (!is_undefined(_active) || array_length(_queue) == 0) return;
+        var _job = _queue[0];
+        array_delete(_queue, 0, 1);
+        var _url = _job.oauth
+            ? config.base_url + "/" + _job.path
+            : config.base_url + "/api/v4/" + _job.path;
+        var _headers = ds_map_create();
+        _headers[? "Accept"] = "application/json";
+        if (_job.content_type == "form") _headers[? "Content-Type"] = "application/x-www-form-urlencoded";
+        if (_job.content_type == "json") _headers[? "Content-Type"] = "application/json";
+        if (!_job.oauth && _access != "") _headers[? "Authorization"] = "Bearer " + _access;
+        _job.sent_at = _now();
+        _active = _job;
+        _job.request_id = _send_http(_url, _job.method, _headers, _job.body);
+        ds_map_destroy(_headers);
+    };
+
+    static _request_code = function() {
+        _reset_code();
+        phase = "requesting_code";
+        message = "Asking gm48.net for a sign-in code.";
+        _enqueue({
+            kind: "device_code", oauth: true, method: "POST", path: "oauth/device/code", content_type: "form",
+            body: "client_id=" + gm48_url_encode(config.client_id) + "&scope=" + gm48_url_encode(_scopes()),
+        });
+    };
+
+    static _received_code = function(_status, _data) {
+        var _device = gm48_field(_data, "device_code");
+        if (!is_string(_device) || _device == "") {
+            var _error = gm48_field(_data, "error", "");
+            _fail_sign_in(_error == "invalid_client"
+                ? "This build is not set up for gm48.net sign-in. Check the client ID in gm48_config."
+                : "Could not reach gm48.net. Check your connection and try again.");
+            return;
+        }
+        _device_code = _device;
+        _interval = max(1, gm48_field(_data, "interval", 5));
+        code = {
+            user_code: string(gm48_field(_data, "user_code", "")),
+            verification_uri: string(gm48_field(_data, "verification_uri", "")),
+            verification_uri_complete: string(gm48_field(_data, "verification_uri_complete", "")),
+            expires_at: _now() + gm48_field(_data, "expires_in", 600) * 1000,
+        };
+        _next_poll = _now() + _interval * 1000;
+        phase = "waiting";
+        message = "Go to gm48.net and enter the code.";
+    };
+
+    static _received_token = function(_status, _data) {
+        _polling = false;
+        if (is_string(gm48_field(_data, "access_token"))) {
+            _store_tokens(_data);
+            _reset_code();
+            _check_session();
+            return;
+        }
+        switch (gm48_field(_data, "error", "")) {
+            case "authorization_pending":
+                _next_poll = _now() + _interval * 1000;
+                break;
+            case "slow_down":
+                _interval += 5;
+                _next_poll = _now() + _interval * 1000;
+                break;
+            case "expired_token":
+                _request_code();
+                break;
+            case "access_denied":
+                _reset_code();
+                phase = "signed_out";
+                message = "Sign-in cancelled.";
+                break;
+            default:
+                if (_status == 0) {
+                    _next_poll = _now() + _interval * 1000; // keep waiting through a dropped connection
+                } else {
+                    _fail_sign_in("Could not reach gm48.net. Check your connection and try again.");
+                }
+        }
+    };
+
+    static _check_session = function() {
+        phase = "loading_profile";
+        message = "Loading your gm48.net profile.";
+        _enqueue({ kind: "profile", method: "GET", path: "user/me", body: "", content_type: "" });
+    };
+
+    static _received_profile = function(_status, _data) {
+        var _profile = gm48_field(_data, "data");
+        if (_status != 200 || !is_struct(_profile)) {
+            phase = "signed_out";
+            last_error = "Could not load your gm48.net profile. Try again.";
+            message = last_error;
+            return;
+        }
+        user = {
+            id: gm48_field(_profile, "id", 0),
+            name: string(gm48_field(_profile, "name", "")),
+            avatar: string(gm48_field(_profile, "avatar_asset", "")),
+        };
+        ready = true;
+        phase = "ready";
+        last_error = "";
+        message = "Signed in as " + user.name + ".";
+        session_generation += 1;
+        _save_tokens();
+        _each_module("_on_signed_in");
+    };
+
+    static _received_refresh = function(_status, _data) {
+        if (is_string(gm48_field(_data, "access_token"))) {
+            _store_tokens(_data);
+            _save_tokens();
+            if (!is_undefined(_after_refresh)) {
+                var _job = _after_refresh;
+                _after_refresh = undefined;
+                _enqueue(_job, true);
+            }
+            return;
+        }
+        if (_status == 0) {
+            // Offline: keep the tokens and let the waiting job report the failure.
+            var _waiting = _after_refresh;
+            _after_refresh = undefined;
+            if (!is_undefined(_waiting)) _received_api(_waiting, 0, undefined, "");
+            return;
+        }
+        sign_out();
+        last_error = "Your session ended. Sign in again.";
+        message = last_error;
+    };
+
+    static _received_api = function(_job, _status, _data, _text) {
+        if (_status == 401 && !_job.retried && _refresh_token != "") {
+            _job.retried = true;
+            _after_refresh = _job;
+            _enqueue({
+                kind: "refresh", oauth: true, method: "POST", path: "oauth/token", content_type: "form",
+                body: "grant_type=refresh_token&client_id=" + gm48_url_encode(config.client_id)
+                    + "&refresh_token=" + gm48_url_encode(_refresh_token),
+            }, true);
+            return;
+        }
+        if (_job.kind == "profile") {
+            _received_profile(_status, _data);
+            return;
+        }
+        if (variable_struct_exists(_job, "done")) _job.done(_status, _data, _text);
+    };
+
+    static _store_tokens = function(_data) {
+        _access = _data.access_token;
+        var _refresh = gm48_field(_data, "refresh_token");
+        if (is_string(_refresh) && _refresh != "") _refresh_token = _refresh; // refresh tokens rotate
+        _expires_at = gm48_now() + gm48_field(_data, "expires_in", 3600);
+    };
+
+    static _restore = function(_saved) {
+        _access = _saved.access_token;
+        _refresh_token = _saved.refresh_token;
+        _expires_at = _saved.expires_at;
+        user = { id: _saved.user_id, name: _saved.name, avatar: "" };
+        _check_session();
+    };
+
+    static _fail_sign_in = function(_error) {
+        _reset_code();
+        phase = "signed_out";
+        last_error = _error;
+        message = _error;
+    };
+
+    static _reset_code = function() {
+        code = undefined;
+        _device_code = "";
+        _polling = false;
+    };
+
+    static _clear_session = function() {
+        session_generation += 1;
+        _queue = [];
+        _active = undefined;
+        _after_refresh = undefined;
+        _access = "";
+        _refresh_token = "";
+        _expires_at = 0;
+        _reset_code();
+        user = { id: 0, name: "", avatar: "" };
+        ready = false;
+        phase = "signed_out";
+    };
+
+    static _each_module = function(_method) {
+        var _modules = [leaderboards, achievements, multiplayer];
+        for (var _i = 0; _i < array_length(_modules); ++_i) {
+            var _module = _modules[_i];
+            if (is_struct(_module) && variable_struct_exists(_module, _method)) _module[$ _method]();
+        }
+    };
+
+    /// Browser builds keep tokens in memory only: every hosted entry shares one web origin,
+    /// so another game's code could read them from browser storage.
+    static _storage_allowed = function() {
+        return !_is_browser();
+    };
+
+    /// gm48_auth.ini, or gm48_auth_<profile>.ini when GM48_PROFILE is set (two local copies of a game).
+    static _auth_file = function() {
+        var _profile = _is_browser() ? "" : environment_get_variable("GM48_PROFILE");
+        return _profile == "" ? "gm48_auth.ini" : "gm48_auth_" + _profile + ".ini";
+    };
+
+    static _load_tokens = function() {
+        if (!_storage_allowed() || !file_exists(_auth_file())) return undefined;
+        ini_open(_auth_file());
+        var _saved = {
+            access_token: ini_read_string("auth", "access_token", ""),
+            refresh_token: ini_read_string("auth", "refresh_token", ""),
+            expires_at: ini_read_real("auth", "expires_at", 0),
+            user_id: ini_read_real("auth", "user_id", 0),
+            name: ini_read_string("auth", "name", ""),
+        };
+        ini_close();
+        return _saved.access_token == "" ? undefined : _saved;
+    };
+
+    static _save_tokens = function() {
+        if (!_storage_allowed() || _access == "") return;
+        ini_open(_auth_file());
+        ini_write_string("auth", "access_token", _access);
+        ini_write_string("auth", "refresh_token", _refresh_token);
+        ini_write_real("auth", "expires_at", _expires_at);
+        ini_write_real("auth", "user_id", user.id);
+        ini_write_string("auth", "name", user.name);
+        ini_close();
+    };
+
+    static _delete_tokens = function() {
+        if (_storage_allowed() && file_exists(_auth_file())) file_delete(_auth_file());
+    };
+
+    #endregion
+}

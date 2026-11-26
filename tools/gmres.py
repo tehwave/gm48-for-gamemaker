@@ -8,7 +8,7 @@ Usage:
   tools/gmres.py room <name> [--instances obj_a,obj_b] [--folder Name]
   tools/gmres.py remove <name>
 
-Formats copy what GameMaker LTS 2026 itself writes. Existing .gml files are kept.
+Formats copy what GameMaker LTS 2026 itself writes. Write the .gml files yourself; none are created.
 """
 import argparse
 import copy
@@ -67,9 +67,6 @@ def add_script(project, name, folder):
         '$GMScript': 'v1', '%Name': name, 'isCompatibility': False, 'isDnD': False, 'name': name,
         'parent': parent_of(folder), 'resourceType': 'GMScript', 'resourceVersion': '2.0',
     })
-    gml = directory / f'{name}.gml'
-    if not gml.exists():
-        gml.write_text('')
     register(project, name, f'scripts/{name}/{name}.yy')
 
 
@@ -83,10 +80,6 @@ def add_object(project, name, events, persistent, visible, folder):
             'eventType': event_type, 'isDnD': False, 'name': '', 'resourceType': 'GMEvent',
             'resourceVersion': '2.0',
         })
-        gml = directory / filename
-        if not gml.exists():
-            gml.parent.mkdir(parents=True, exist_ok=True)
-            gml.write_text('')
     save(directory / f'{name}.yy', {
         '$GMObject': '', '%Name': name, 'eventList': event_list, 'managed': True, 'name': name,
         'overriddenProperties': [], 'parent': parent_of(folder), 'parentObjectId': None,

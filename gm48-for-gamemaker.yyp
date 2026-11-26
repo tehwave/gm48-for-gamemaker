@@ -25,6 +25,14 @@
       "name": "Tests",
       "resourceType": "GMFolder",
       "resourceVersion": "2.0"
+    },
+    {
+      "$GMFolder": "",
+      "%Name": "gm48",
+      "folderPath": "folders/gm48.yy",
+      "name": "gm48",
+      "resourceType": "GMFolder",
+      "resourceVersion": "2.0"
     }
   ],
   "ForcedPrefabProjectReferences": [],
@@ -34,6 +42,12 @@
   "MetaData": {},
   "name": "gm48-for-gamemaker",
   "resources": [
+    {
+      "id": {
+        "name": "obj_gm48",
+        "path": "objects/obj_gm48/obj_gm48.yy"
+      }
+    },
     {
       "id": {
         "name": "obj_test_runner",
@@ -48,8 +62,44 @@
     },
     {
       "id": {
+        "name": "gm48_config",
+        "path": "scripts/gm48_config/gm48_config.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_core",
+        "path": "scripts/gm48_core/gm48_core.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_sign_in_panel",
+        "path": "scripts/gm48_sign_in_panel/gm48_sign_in_panel.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_test_core",
+        "path": "scripts/gm48_test_core/gm48_test_core.yy"
+      }
+    },
+    {
+      "id": {
         "name": "gm48_test_support",
         "path": "scripts/gm48_test_support/gm48_test_support.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_test_util",
+        "path": "scripts/gm48_test_util/gm48_test_util.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_util",
+        "path": "scripts/gm48_util/gm48_util.yy"
       }
     }
   ],
