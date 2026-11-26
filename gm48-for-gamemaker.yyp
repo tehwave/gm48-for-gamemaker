@@ -98,6 +98,12 @@
     },
     {
       "id": {
+        "name": "gm48_multiplayer",
+        "path": "scripts/gm48_multiplayer/gm48_multiplayer.yy"
+      }
+    },
+    {
+      "id": {
         "name": "gm48_relay",
         "path": "scripts/gm48_relay/gm48_relay.yy"
       }
@@ -136,6 +142,12 @@
       "id": {
         "name": "gm48_test_leaderboards",
         "path": "scripts/gm48_test_leaderboards/gm48_test_leaderboards.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_test_multiplayer",
+        "path": "scripts/gm48_test_multiplayer/gm48_test_multiplayer.yy"
       }
     },
     {

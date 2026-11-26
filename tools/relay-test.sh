@@ -8,7 +8,7 @@ RELAY="${1:?usage: tools/relay-test.sh <gm48-game-relay checkout>}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PORT=8787
 
-(cd "$RELAY" && GM48_CALLBACK_URL= LOG_LEVEL=warn PORT=$PORT node src/server.js > "${TMPDIR:-/tmp}/gm48-relay.log" 2>&1) &
+(cd "$RELAY" && GM48_CALLBACK_URL= LOG_LEVEL=warn PORT=$PORT exec node src/server.js > "${TMPDIR:-/tmp}/gm48-relay.log" 2>&1) &
 RELAY_PID=$!
 trap 'kill $RELAY_PID 2>/dev/null' EXIT
 for _ in $(seq 1 50); do

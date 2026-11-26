@@ -8,7 +8,8 @@
 ///   "leave"    { slot, reason }    someone left: closed, timed_out, replaced or kicked
 ///   "message"  { slot, buffer, size } bytes from another player; the buffer is deleted
 ///              on your next poll(), so read it now and never keep it
-///   "closed"   { code, message }   the connection ended; show message when it is not ""
+///   "closed"   { code, message, welcomed } the connection ended; show message when it is
+///              not "". welcomed says whether you were ever in the room.
 function GM48Relay() constructor {
     state = "idle";     // idle, connecting, open, welcomed, closed
     slot = -1;          // your seat; the host is always 0
@@ -25,6 +26,8 @@ function GM48Relay() constructor {
     _delivered = [];
     _opened_at = 0;
     _last_send = 0;
+    _last_receive = 0;
+    _welcomed = false;
 
     // Seams that tests replace.
     _now = function() {
@@ -129,8 +132,18 @@ function GM48Relay() constructor {
 
     /// Keepalive and connect timeout. global.gm48 calls this every Step.
     static step = function() {
-        if ((state == "connecting" || state == "open") && _now() - _opened_at > 10000) {
+        // GameMaker raises no event when the relay closes a WebSocket, so silence is the signal.
+        if (state == "connecting" && _now() - _opened_at > 10000) {
             _closed(0, "Could not reach the match server.");
+            return;
+        }
+        if (state == "open" && _now() - _opened_at > 10000) {
+            _closed(0, gm48_relay_close_message(4001)); // connected, but the relay never let us in
+            return;
+        }
+        // The relay answers every PING, so fifteen quiet seconds mean the room is gone.
+        if (state == "welcomed" && _now() - _last_receive > 15000) {
+            _closed(0, gm48_relay_close_message(0));
             return;
         }
         // The relay closes a connection that is quiet for 30 s; it needs a frame every 10 s.
@@ -173,8 +186,12 @@ function GM48Relay() constructor {
         if (_type == GM48_RELAY_HELLO ? state != "open" : state != "welcomed") return false;
         var _frame_buffer = gm48_relay_encode(_type, _peer, _buffer, _size);
         if (is_undefined(_frame_buffer)) return false;
-        _socket_send(_frame_buffer, 2 + _size);
+        var _sent = _socket_send(_frame_buffer, 2 + _size);
         buffer_delete(_frame_buffer);
+        if (_sent < 0) {
+            _closed(0, gm48_relay_close_message(0));
+            return false;
+        }
         _last_send = _now();
         return true;
     };
@@ -182,6 +199,7 @@ function GM48Relay() constructor {
     static _frame = function(_buffer, _size) {
         var _header = gm48_relay_decode(_buffer, _size);
         if (is_undefined(_header)) return;
+        _last_receive = _now();
         switch (_header.type) {
             case GM48_RELAY_WELCOME: {
                 var _room = gm48_relay_decode_welcome(_buffer, _size);
@@ -195,6 +213,7 @@ function GM48Relay() constructor {
                 max_players = _room.max;
                 peers = _room.peers;
                 state = "welcomed";
+                _welcomed = true;
                 _last_send = _now();
                 array_push(_events, { type: "welcome" });
                 break;
@@ -235,7 +254,7 @@ function GM48Relay() constructor {
         state = "closed";
         close_code = _code;
         message = _message;
-        array_push(_events, { type: "closed", code: _code, message: _message });
+        array_push(_events, { type: "closed", code: _code, message: _message, welcomed: _welcomed });
     };
 
     static _reset = function() {
@@ -249,5 +268,7 @@ function GM48Relay() constructor {
         relay_version = 0;
         close_code = 0;
         message = "";
+        _welcomed = false;
+        _last_receive = 0;
     };
 }

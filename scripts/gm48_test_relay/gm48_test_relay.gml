@@ -158,5 +158,44 @@ function gm48_test_relay() {
     _relay.connect("ws://127.0.0.1:8787", "tick");
     global.gm48_fake_time += 10001;
     _relay.step();
-    gm48_check(_relay.state == "closed", "a connection that never opens closes after ten seconds");
+    gm48_check(_relay.state == "closed" && _relay.message == "Could not reach the match server.", "a connection that never opens closes after ten seconds");
+
+    // GameMaker raises no event when the relay closes the socket, so silence is the signal.
+    // An open socket that never gets WELCOME was refused, most likely for its ticket.
+    _relay = gm48_test_relay_client();
+    _relay.connect("ws://127.0.0.1:8787", "tick");
+    gm48_test_relay_event(_relay, network_type_non_blocking_connect);
+    global.gm48_fake_time += 10001;
+    _relay.step();
+    _events = _relay.poll();
+    gm48_check(_relay.state == "closed" && _relay.message == "Could not join the match.", "an open socket without WELCOME could not join");
+    gm48_check(!_events[array_length(_events) - 1].welcomed, "the closed event says WELCOME never arrived");
+
+    // After WELCOME, the relay answers every PING; fifteen silent seconds mean the room is gone.
+    _relay = gm48_test_relay_client();
+    gm48_test_relay_welcome(_relay, 1, 0);
+    _relay.poll();
+    repeat (2) {
+        global.gm48_fake_time += 5000;
+        _relay.step();
+    }
+    var _pong = gm48_test_bytes([0x03, 0x00]);
+    gm48_test_relay_event(_relay, network_type_data, _pong, 2);
+    buffer_delete(_pong);
+    global.gm48_fake_time += 10000;
+    _relay.step();
+    gm48_check(_relay.state == "welcomed", "a PONG keeps the connection alive");
+    global.gm48_fake_time += 5001;
+    _relay.step();
+    _events = _relay.poll();
+    gm48_check(_relay.state == "closed" && _relay.message == "The connection to the match was lost.", "fifteen silent seconds close the connection");
+    gm48_check(_events[array_length(_events) - 1].welcomed, "a closed event after WELCOME says so");
+
+    // A failed send closes the connection.
+    _relay = gm48_test_relay_client();
+    gm48_test_relay_welcome(_relay, 1, 0);
+    _relay._socket_send = function(_buffer, _size) { return -1; };
+    _payload = buffer_create(1, buffer_fixed, 1);
+    gm48_check(!_relay.send_to_host(_payload, 1) && _relay.state == "closed", "a failed send closes the connection");
+    buffer_delete(_payload);
 }

@@ -55,6 +55,7 @@ function GM48(_config) constructor {
     // Modules are created after the core's own state, so they can read it.
     if (config.modules.leaderboards) leaderboards = new GM48Leaderboards(self);
     if (config.modules.achievements) achievements = new GM48Achievements(self);
+    if (config.modules.multiplayer) multiplayer = new GM48Multiplayer(self);
 
     #region Public
 
