@@ -52,6 +52,9 @@ function GM48(_config) constructor {
         return os_browser != browser_not_a_browser;
     };
 
+    // Modules are created after the core's own state, so they can read it.
+    if (config.modules.leaderboards) leaderboards = new GM48Leaderboards(self);
+
     #region Public
 
     /// Restore a saved sign-in (desktop builds). obj_gm48 calls this once.
@@ -410,11 +413,19 @@ function GM48(_config) constructor {
         phase = "signed_out";
     };
 
-    static _each_module = function(_method) {
+    /// Every module defines _on_signed_in, _on_signed_out, retry and _step. They are static
+    /// methods, which variable_struct_exists cannot see, so each hook is called by name.
+    static _each_module = function(_hook) {
         var _modules = [leaderboards, achievements, multiplayer];
         for (var _i = 0; _i < array_length(_modules); ++_i) {
             var _module = _modules[_i];
-            if (is_struct(_module) && variable_struct_exists(_module, _method)) _module[$ _method]();
+            if (!is_struct(_module)) continue;
+            switch (_hook) {
+                case "_on_signed_in": _module._on_signed_in(); break;
+                case "_on_signed_out": _module._on_signed_out(); break;
+                case "retry": _module.retry(); break;
+                case "_step": _module._step(); break;
+            }
         }
     };
 

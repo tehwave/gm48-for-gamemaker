@@ -74,6 +74,12 @@
     },
     {
       "id": {
+        "name": "gm48_leaderboards",
+        "path": "scripts/gm48_leaderboards/gm48_leaderboards.yy"
+      }
+    },
+    {
+      "id": {
         "name": "gm48_sign_in_panel",
         "path": "scripts/gm48_sign_in_panel/gm48_sign_in_panel.yy"
       }
@@ -82,6 +88,12 @@
       "id": {
         "name": "gm48_test_core",
         "path": "scripts/gm48_test_core/gm48_test_core.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_test_leaderboards",
+        "path": "scripts/gm48_test_leaderboards/gm48_test_leaderboards.yy"
       }
     },
     {
