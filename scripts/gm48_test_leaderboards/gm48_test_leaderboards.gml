@@ -53,10 +53,14 @@ function gm48_test_leaderboards() {
         gm48_check(array_length(global.gm48_sent) == _count, "a refusal is not retried");
     }
 
-    // A 403 without a message points at the permission.
-    _boards.submit(3, 5, undefined);
-    gm48_test_reply(_client, 403, "");
-    gm48_check(_boards.board(3).failed && string_pos("leaderboards", _client.last_error) > 0, "a bare 403 names the leaderboards permission");
+
+    // Browser builds get refusals without a body; the note still explains them.
+    var _bodiless = [[422, "The score is outside this leaderboard's limits."], [429, "Too many scores. Try again in a minute."], [403, "gm48.net refused this score."]];
+    for (var _b = 0; _b < array_length(_bodiless); ++_b) {
+        _boards.submit(3, 5, undefined);
+        gm48_test_reply(_client, _bodiless[_b][0], "");
+        gm48_check(_boards.board(3).failed && _boards.board(3).note == _bodiless[_b][1], "a bodiless " + string(_bodiless[_b][0]) + " gets the package's sentence");
+    }
 
     // Signing out forgets the boards.
     _client.sign_out();

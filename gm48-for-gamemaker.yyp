@@ -116,6 +116,12 @@
     },
     {
       "id": {
+        "name": "obj_live_test",
+        "path": "objects/obj_live_test/obj_live_test.yy"
+      }
+    },
+    {
+      "id": {
         "name": "obj_relay_test",
         "path": "objects/obj_relay_test/obj_relay_test.yy"
       }
@@ -142,6 +148,12 @@
       "id": {
         "name": "rm_leaderboard",
         "path": "rooms/rm_leaderboard/rm_leaderboard.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "rm_live_test",
+        "path": "rooms/rm_live_test/rm_live_test.yy"
       }
     },
     {
@@ -202,6 +214,12 @@
       "id": {
         "name": "gm48_leaderboards",
         "path": "scripts/gm48_leaderboards/gm48_leaderboards.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_live_config",
+        "path": "scripts/gm48_live_config/gm48_live_config.yy"
       }
     },
     {
@@ -332,6 +350,12 @@
       "roomId": {
         "name": "rm_example_shots",
         "path": "rooms/rm_example_shots/rm_example_shots.yy"
+      }
+    },
+    {
+      "roomId": {
+        "name": "rm_live_test",
+        "path": "rooms/rm_live_test/rm_live_test.yy"
       }
     }
   ],

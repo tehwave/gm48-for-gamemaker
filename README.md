@@ -2,7 +2,7 @@
 
 Give your game gm48.net sign-in, online leaderboards, achievements and online multiplayer with one GameMaker package, set up in four steps.
 
-Players sign in by approving a short code on gm48.net, so your build carries no passwords or secrets. It works the same in desktop builds and the HTML5 export.
+Players sign in by approving a short code on gm48.net, so your build carries no passwords or secrets. It works the same in desktop and browser builds.
 
 ![The example's sign-in screen, showing a code to approve on gm48.net](docs/screenshots/02-start-waiting.png)
 

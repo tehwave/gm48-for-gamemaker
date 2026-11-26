@@ -100,16 +100,19 @@ function GM48Leaderboards(_core) constructor {
 
     static _fail = function(_board, _status, _data) {
         _board.failed = true;
+        // Prefer gm48.net's own sentence. Browser builds get refusals without a body, so the
+        // status picks a sentence instead.
         var _message = gm48_field(_data, "message", "");
         if (is_string(_message) && _message != "" && (_status == 403 || _status == 422 || _status == 429)) {
             _board.note = _message;
-        } else if (_status == 403) {
-            _board.note = "This game can't use leaderboards yet.";
-            _client.last_error = "Leaderboards need the leaderboards permission: turn on modules.leaderboards in gm48_config and sign in again.";
-        } else if (_status == 404) {
-            _board.note = "That leaderboard doesn't exist. Check its ID on your game's dashboard.";
-        } else {
-            _board.note = "Could not reach gm48.net. Try again.";
+            return;
+        }
+        switch (_status) {
+            case 403: _board.note = "gm48.net refused this score."; break;
+            case 404: _board.note = "That leaderboard doesn't exist. Check its ID on your game's dashboard."; break;
+            case 422: _board.note = "The score is outside this leaderboard's limits."; break;
+            case 429: _board.note = "Too many scores. Try again in a minute."; break;
+            default: _board.note = "Could not reach gm48.net. Try again.";
         }
     };
 

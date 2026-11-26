@@ -25,9 +25,8 @@ What has actually been run, and where. GameMaker LTS 2026 (IDE 2026.0.0.16, runt
 
 ## Relay closes and production TLS
 
-- **GameMaker raises no Async Networking event when the relay closes a WebSocket.** Seen on macOS over `ws://` against a local relay: the relay logged `hello_failed` with code 4001 for a bad ticket, and the game got nothing. The client therefore treats silence as the signal. An open socket without WELCOME after 10 s could not join. After WELCOME, the relay answers every PING (sent every 5 quiet seconds), so 15 s without any frame means the room is gone. A failed send also closes. Multiplayer fetches one fresh ticket when a connection dies before WELCOME.
+- **GameMaker raises no Async Networking event when the relay closes a WebSocket.** (The live relay check's note above that a disconnect arrives without a close code is superseded by this.) Seen on macOS over `ws://` against a local relay: the relay logged `hello_failed` with code 4001 for a bad ticket, and the game got nothing. The client therefore treats silence as the signal. An open socket without WELCOME after 10 s could not join. After WELCOME, the relay answers every PING (sent every 5 quiet seconds), so 15 s without any frame means the room is gone. A failed send also closes. Multiplayer fetches one fresh ticket when a connection dies before WELCOME.
 - **`wss://game-relay.gm48.net` connects natively.** On macOS, `network_socket_wss` reported a successful connect on port 443 to the production relay. With a deliberately invalid ticket the client then reported "Could not join the match." after 10 s, as designed. A real match over `wss://` needs a real ticket from gm48.net and is part of the live check below.
-- Not yet run: Windows (the PC can build over SSH but needs its desktop session to run a game), Linux, YYC.
 
 ## Packages
 
@@ -36,3 +35,22 @@ What has actually been run, and where. GameMaker LTS 2026 (IDE 2026.0.0.16, runt
 - A fresh LTS 2026 project with the package's files merged in compiled with `gm-cli compile` for `mac` and for `operagx` (the GX.games browser runtime).
 - The example `.yyz` unpacked and compiled for `mac`.
 - The IDE's own Tools > Import Local Package was not run here.
+
+## Live check against a local gm48.net
+
+`tools/live-test.sh <gm48.net checkout> <relay checkout> <records.json>` runs `rm_live_test` against a local gm48.net (this branch, served as `http://gm48-plugin.test`) and a local relay. Two clients sign in with the device flow; the script approves each code in the local database for a test user. Then they submit scores, award an achievement, host and join a match, and restore a saved sign-in.
+
+Desktop (macOS, VM), `GM48LIVE PASS 10 checks`:
+
+- Device sign-in for two players, and the host's profile loads.
+- A score is stored without a Game-Token, and one over the leaderboard's highest score is refused with "The score is outside this leaderboard's limits."
+- The leaderboard loads the stored score, and the achievement is awarded without a Game-Token.
+- A session is hosted, a second player joins by code, the host receives the player's message through the relay, and the host sees the player leave.
+- A saved desktop sign-in restores after a restart.
+
+Browser (the GX.games WASM runtime from `gm-cli package --target operagx`, served from `http://localhost:8766` in Chromium), all 10 checks pass, and the last is that the browser build keeps no saved sign-in. Two things only showed up there:
+
+- **Error replies arrive with their HTTP status but an empty body.** A sign-in poll's 400 `authorization_pending` therefore looked like a failure. The client now keeps polling on a bodiless 400, reads a bodiless 401 on the code request as a wrong Client ID, treats a bodiless 400 on a token refresh as `invalid_grant`, and gives leaderboard refusals (403, 422, 429) the package's own sentences.
+- **The runtime pauses the game when the page loses focus**, which stops polling until the player returns. The player who left reached the host later than on desktop.
+
+Not run: an HTML5 export from the IDE (gm-cli cannot build HTML5), Windows (the PC builds over SSH but needs its desktop session to run a game), Linux, YYC, and a full match over `wss://`.

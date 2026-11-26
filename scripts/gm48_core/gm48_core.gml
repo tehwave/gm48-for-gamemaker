@@ -257,6 +257,8 @@ function GM48(_config) constructor {
         var _device = gm48_field(_data, "device_code");
         if (!is_string(_device) || _device == "") {
             var _error = gm48_field(_data, "error", "");
+            // Browser builds get error replies without a body: a 401 here is invalid_client.
+            if (_error == "" && _status == 401) _error = "invalid_client";
             _fail_sign_in(_error == "invalid_client"
                 ? "This build is not set up for gm48.net sign-in. Check the client ID in gm48_config."
                 : "Could not reach gm48.net. Check your connection and try again.");
@@ -300,8 +302,11 @@ function GM48(_config) constructor {
                 message = "Sign-in cancelled.";
                 break;
             default:
-                if (_status == 0) {
-                    _next_poll = _now() + _interval * 1000; // keep waiting through a dropped connection
+                // A dropped connection, or (in browser builds, which get error replies without
+                // a body) a 400 whose reason cannot be read: keep waiting. The code's own
+                // expiry still ends the wait.
+                if (_status == 0 || (_status == 400 && !is_struct(_data))) {
+                    _next_poll = _now() + _interval * 1000;
                 } else {
                     _fail_sign_in("Could not reach gm48.net. Check your connection and try again.");
                 }
@@ -350,6 +355,8 @@ function GM48(_config) constructor {
         // Only gm48.net saying the refresh token is no good ends the session. Offline, a
         // maintenance page or a rate limit keeps the tokens, and the waiting job hears why.
         var _error = gm48_field(_data, "error", "");
+        // Browser builds get error replies without a body; OAuth answers a refused grant with 400.
+        if (_error == "" && _status == 400 && !is_struct(_data)) _error = "invalid_grant";
         if (_error == "invalid_grant" || _error == "invalid_request" || _error == "invalid_client") {
             sign_out();
             last_error = "Your session ended. Sign in again.";

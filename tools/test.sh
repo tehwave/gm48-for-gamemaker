@@ -27,7 +27,7 @@ done
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/gm48-tests.XXXXXX")"
-LOG="$WORK/run.log"
+LOG="${GM48_TEST_LOG:-$WORK/run.log}" # GM48_TEST_LOG lets a caller watch the run while it happens
 
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*) TARGET="windows" ;;

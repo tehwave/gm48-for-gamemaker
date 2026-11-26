@@ -1,0 +1,189 @@
+/// @description One step at a time, each with a time limit.
+if (live.base_url == "") exit;
+host.step();
+peer.step();
+if (!is_undefined(restored)) restored.step();
+
+// Relay events are read every frame so none are missed.
+var _host_events = host.multiplayer.poll();
+for (var _i = 0; _i < array_length(_host_events); ++_i) {
+    var _event = _host_events[_i];
+    if (_event.type == "message" && _event.slot == 1 && _event.size == 1 && buffer_peek(_event.buffer, 0, buffer_u8) == 0x2a) host_heard_peer = true;
+    if (_event.type == "leave" && _event.slot == 1) host_saw_leave = true;
+}
+peer.multiplayer.poll();
+
+if (step == "passed" || string_pos("failed", step) == 1) exit;
+var _limit = step == "approve" ? 180000 : 45000;
+if (current_time - step_started > _limit) {
+    fail("timed out");
+    exit;
+}
+
+var _boards = host.leaderboards;
+var _board = _boards.board(live.leaderboard_id);
+switch (step) {
+    case "sign_in":
+        if (!host.sign_in() || !peer.sign_in()) {
+            fail("sign_in refused");
+            exit;
+        }
+        step = "approve";
+        step_started = current_time;
+        break;
+
+    case "approve":
+        if (!printed_codes && host.phase == "waiting" && peer.phase == "waiting") {
+            printed_codes = true;
+            show_debug_message("[GM48LIVE] code host " + host.code.user_code);
+            show_debug_message("[GM48LIVE] code peer " + peer.code.user_code);
+        }
+        if (host.phase == "signed_out" || peer.phase == "signed_out") {
+            fail("sign-in stopped");
+            exit;
+        }
+        if (host.ready && peer.ready) {
+            if (host.user.name != live.host_name) {
+                fail("host profile name is " + host.user.name);
+                exit;
+            }
+            advance("score", "device sign-in for two players; profile " + host.user.name);
+        }
+        break;
+
+    case "score":
+        _boards.submit(live.leaderboard_id, 1234, { check: "live" });
+        step = "score_wait";
+        break;
+
+    case "score_wait":
+        if (!_board.sending && !_board.loading) {
+            if (_board.failed) {
+                fail("score refused: " + _board.note);
+                exit;
+            }
+            _boards.submit(live.leaderboard_id, 999999, undefined);
+            advance("limit_wait", "score 1234 stored without a Game-Token");
+        }
+        break;
+
+    case "limit_wait":
+        if (!_board.sending) {
+            if (!_board.failed || string_pos("limits", _board.note) == 0) {
+                fail("a score over the highest score was not refused (note: " + _board.note + ")");
+                exit;
+            }
+            _boards.load(live.leaderboard_id);
+            advance("load_wait", "score over the limit refused: " + _board.note);
+        }
+        break;
+
+    case "load_wait":
+        if (!_board.loading) {
+            var _found = false;
+            for (var _i = 0; _i < array_length(_board.scores); ++_i) {
+                if (string(_board.scores[_i].value) == "1234") _found = true;
+            }
+            if (!_found) {
+                fail("the stored score is not on the leaderboard");
+                exit;
+            }
+            advance("award", "leaderboard loads the stored score");
+        }
+        break;
+
+    case "award":
+        if (array_length(host.achievements.items) > 0) {
+            host.achievements.award(live.achievement_uuid);
+            step = "award_wait";
+        }
+        break;
+
+    case "award_wait":
+        if (host.achievements.earned(live.achievement_uuid)) {
+            advance("host", "achievement awarded without a Game-Token");
+        } else if (host.achievements.failed(live.achievement_uuid)) {
+            fail("award failed: " + host.last_error);
+            exit;
+        }
+        break;
+
+    case "host":
+        host.multiplayer.host({ topology: "host", max_players: 4 });
+        step = "host_wait";
+        break;
+
+    case "host_wait":
+        if (host.multiplayer.relay.state == "welcomed") {
+            peer.multiplayer.join_code(host.multiplayer.session.join_code);
+            advance("join_wait", "hosted a session; join code " + host.multiplayer.session.join_code);
+        } else if (host.multiplayer.message != "") {
+            fail("hosting failed: " + host.multiplayer.message);
+            exit;
+        }
+        break;
+
+    case "join_wait":
+        if (peer.multiplayer.relay.state == "welcomed") {
+            var _payload = buffer_create(1, buffer_fixed, 1);
+            buffer_poke(_payload, 0, buffer_u8, 0x2a);
+            peer.multiplayer.relay.send_to_host(_payload, 1);
+            buffer_delete(_payload);
+            advance("message_wait", "second player joined by code at slot " + string(peer.multiplayer.relay.slot));
+        } else if (peer.multiplayer.message != "") {
+            fail("joining failed: " + peer.multiplayer.message);
+            exit;
+        }
+        break;
+
+    case "message_wait":
+        if (host_heard_peer) {
+            peer.multiplayer.leave();
+            advance("leave_wait", "host received the player's message through the relay");
+        }
+        break;
+
+    case "leave_wait":
+        if (host_saw_leave) {
+            host.multiplayer.leave();
+            advance("restore", "host saw the player leave");
+        }
+        break;
+
+    case "restore":
+        if (is_undefined(host._active) && array_length(host._queue) == 0) {
+            restored = make_client();
+            restored.start();
+            if (restored._is_browser()) {
+                // Browser builds keep tokens in memory only, so a new start is signed out.
+                if (restored.phase != "signed_out") {
+                    fail("a browser build restored a sign-in from storage");
+                    exit;
+                }
+                advance("done", "the browser build keeps no saved sign-in");
+                exit;
+            }
+            step = "restore_wait";
+        }
+        break;
+
+    case "restore_wait":
+        if (restored.ready) {
+            if (restored.user.name != live.host_name) {
+                fail("restored profile name is " + restored.user.name);
+                exit;
+            }
+            restored.sign_out(); // also deletes the saved tokens
+            advance("done", "a saved desktop sign-in restores after a restart");
+        } else if (restored.phase == "signed_out") {
+            fail("the saved sign-in did not restore: " + restored.last_error);
+            exit;
+        }
+        break;
+
+    case "done":
+        show_debug_message("GM48LIVE PASS " + string(array_length(results)) + " checks");
+        step = "passed";
+        if (!host._is_browser()) game_end(); // a browser build stays on screen to be read
+        break;
+}

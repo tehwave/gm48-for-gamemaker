@@ -190,6 +190,33 @@ function gm48_test_core() {
     gm48_check(gm48_is_browser_platform(browser_not_a_browser, os_operagx), "an Opera GX build is a browser");
     gm48_check(!gm48_is_browser_platform(browser_not_a_browser, os_windows) && !gm48_is_browser_platform(browser_not_a_browser, os_macosx), "desktop builds are not browsers");
 
+    // Browser builds get error replies with their status but an empty body.
+    _client = gm48_test_client();
+    _client.sign_in();
+    gm48_test_reply(_client, 200, gm48_test_code_reply());
+    global.gm48_fake_time += 5000;
+    _client.step();
+    gm48_test_reply(_client, 400, "");
+    gm48_check(_client.phase == "waiting" && !_client._polling, "a 400 poll without a body keeps waiting");
+    global.gm48_fake_time += 5000;
+    _client.step();
+    gm48_check(gm48_test_last_sent().url == "https://gm48.test/oauth/token", "polling carries on after a bodiless 400");
+    _client.dispose();
+
+    _client = gm48_test_client();
+    _client.sign_in();
+    gm48_test_reply(_client, 401, "");
+    gm48_check(_client.last_error == "This build is not set up for gm48.net sign-in. Check the client ID in gm48_config.", "a bodiless 401 on the code request means the client ID is wrong");
+    _client.dispose();
+
+    _client = gm48_test_client();
+    gm48_test_sign_in(_client);
+    _client._request({ kind: "probe", method: "GET", path: "games/12/sessions", body: "", content_type: "", done: function(_status, _data, _text) {} });
+    gm48_test_reply(_client, 401, "");
+    gm48_test_reply(_client, 400, "");
+    gm48_check(!_client.ready && _client.last_error == "Your session ended. Sign in again.", "a bodiless 400 refresh is OAuth's invalid_grant and ends the session");
+    _client.dispose();
+
     // A reply from before sign-out is dropped.
     _client = gm48_test_client();
     gm48_test_sign_in(_client);
