@@ -86,6 +86,12 @@
     },
     {
       "id": {
+        "name": "gm48_relay_protocol",
+        "path": "scripts/gm48_relay_protocol/gm48_relay_protocol.yy"
+      }
+    },
+    {
+      "id": {
         "name": "gm48_sign_in_panel",
         "path": "scripts/gm48_sign_in_panel/gm48_sign_in_panel.yy"
       }
@@ -106,6 +112,12 @@
       "id": {
         "name": "gm48_test_leaderboards",
         "path": "scripts/gm48_test_leaderboards/gm48_test_leaderboards.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_test_relay_protocol",
+        "path": "scripts/gm48_test_relay_protocol/gm48_test_relay_protocol.yy"
       }
     },
     {
