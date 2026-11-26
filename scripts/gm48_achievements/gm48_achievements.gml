@@ -11,6 +11,8 @@ function GM48Achievements(_core) constructor {
     items = [];
     _pending = [];
     _failed = [];
+    _held = [];      // awarded while signed out, sent after sign-in
+    _from_hold = []; // sent from _held, so the confirmation is not a new moment
     _loading = false;
     _retry_after = 0;
 
@@ -32,6 +34,12 @@ function GM48Achievements(_core) constructor {
     /// @param {String} _uuid
     static pending = function(_uuid) {
         return array_contains(_pending, _uuid);
+    };
+
+    /// Achievements awarded while signed out, waiting for the player to sign in.
+    /// @return {Array<String>}
+    static held = function() {
+        return array_concat([], _held);
     };
 
     /// True after a failed award, until retry() or sign-out.
@@ -57,7 +65,16 @@ function GM48Achievements(_core) constructor {
     /// Failures wait for retry(), so a Step event cannot send a failing award every frame.
     /// @param {String} _uuid
     static award = function(_uuid) {
-        if (!_client.ready || !_client.catalog.loaded) return false;
+        if (!_client.catalog.loaded) return false;
+        if (!_client.ready) {
+            // Signed out: keep it for this session and send it once the player signs in.
+            if (find(_uuid) < 0) return false;
+            if (!array_contains(_held, _uuid)) {
+                array_push(_held, _uuid);
+                _client._emit({ type: "earned", uuid: _uuid, held: true, from_hold: false });
+            }
+            return true;
+        }
         if (earned(_uuid) || pending(_uuid)) return true;
         if (failed(_uuid)) return false;
         if (find(_uuid) < 0) {
@@ -117,6 +134,9 @@ function GM48Achievements(_core) constructor {
     static _awarded = function(_uuid, _status, _data) {
         var _index = array_get_index(_pending, _uuid);
         if (_index >= 0) array_delete(_pending, _index, 1);
+        var _hold_index = array_get_index(_from_hold, _uuid);
+        var _was_held = _hold_index >= 0;
+        if (_was_held) array_delete(_from_hold, _hold_index, 1);
         if (_status == 200 || _status == 201 || _status == 409) {
             var _item = find(_uuid);
             if (_item >= 0) {
@@ -124,6 +144,8 @@ function GM48Achievements(_core) constructor {
                 _client.message = "Earned: " + items[_item].name;
             }
             _clear_failed(_uuid);
+            // 409 means the player already had it: nothing new to show.
+            if (_status != 409) _client._emit({ type: "earned", uuid: _uuid, held: false, from_hold: _was_held });
             return;
         }
         var _reason = "Could not reach gm48.net. Retry when you're ready.";
@@ -148,6 +170,16 @@ function GM48Achievements(_core) constructor {
 
     static _on_signed_in = function() {
         refresh();
+    };
+
+    /// Send what was awarded while signed out. The core calls this after sign-in.
+    static _send_held = function() {
+        var _waiting = _held;
+        _held = [];
+        for (var _i = 0; _i < array_length(_waiting); ++_i) {
+            array_push(_from_hold, _waiting[_i]);
+            award(_waiting[_i]);
+        }
     };
 
     static _on_signed_out = function() {

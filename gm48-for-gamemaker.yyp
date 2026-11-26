@@ -272,6 +272,12 @@
     },
     {
       "id": {
+        "name": "gm48_test_held",
+        "path": "scripts/gm48_test_held/gm48_test_held.yy"
+      }
+    },
+    {
+      "id": {
         "name": "gm48_test_leaderboards",
         "path": "scripts/gm48_test_leaderboards/gm48_test_leaderboards.yy"
       }

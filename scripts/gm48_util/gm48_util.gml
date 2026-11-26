@@ -68,6 +68,26 @@ function gm48_now() {
     return _seconds;
 }
 
+/// A score as a number, for comparing held scores: numbers as they are, and times such
+/// as "01:23", "1:02:03" or "00:59.250" as seconds. Anything else is undefined.
+/// @param {Real|String} _value
+/// @return {Real|Undefined}
+function gm48_score_number(_value) {
+    if (is_real(_value) || is_int64(_value)) return real(_value);
+    if (!is_string(_value)) return undefined;
+    var _parts = string_split(string_trim(_value), ":");
+    var _count = array_length(_parts);
+    if (_count < 1 || _count > 3) return undefined;
+    var _total = 0;
+    for (var _i = 0; _i < _count; ++_i) {
+        var _part = _parts[_i];
+        if (_part == "" || string_length(string_digits(_part)) + (string_pos(".", _part) > 0 ? 1 : 0) != string_length(_part)) return undefined;
+        if (_i < _count - 1 && string_pos(".", _part) > 0) return undefined;
+        _total = _total * 60 + real(_part);
+    }
+    return _total;
+}
+
 /// Read a field from a struct, or a fallback when it is missing.
 function gm48_field(_struct, _name, _fallback = undefined) {
     return (is_struct(_struct) && variable_struct_exists(_struct, _name)) ? _struct[$ _name] : _fallback;

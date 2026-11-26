@@ -27,6 +27,10 @@ function GM48(_config) constructor {
     // achievements: [{ uuid, name, description, icon_url }], leaderboards: [{ id, name, descending }].
     catalog = { loaded: false, failed: false, name: "", achievements: [], leaderboards: [] };
 
+    // Called with { type: "earned", uuid, held, from_hold } and { type: "scored", id, value,
+    // held, from_hold } when an award or score is confirmed or held. The screens use it.
+    on_event = undefined;
+
     // Modules, each undefined unless turned on in gm48_config().modules.
     leaderboards = undefined;
     achievements = undefined;
@@ -100,6 +104,13 @@ function GM48(_config) constructor {
             if (catalog.leaderboards[_i].id == _id) return catalog.leaderboards[_i];
         }
         return undefined;
+    };
+
+    /// Forget awards and scores made while signed out, before they are sent. Call it when
+    /// your game resets the player's progress.
+    static clear_held = function() {
+        if (is_struct(achievements)) achievements._held = [];
+        if (is_struct(leaderboards)) leaderboards._held = [];
     };
 
     /// Ask gm48.net for a sign-in code. Returns false when sign-in cannot start.
@@ -385,6 +396,9 @@ function GM48(_config) constructor {
         session_generation += 1;
         _save_tokens();
         _each_module("_on_signed_in");
+        // Held progress goes after the modules' own loads: awards first, then scores.
+        if (is_struct(achievements)) achievements._send_held();
+        if (is_struct(leaderboards)) leaderboards._send_held();
     };
 
     static _received_refresh = function(_status, _data) {
@@ -461,6 +475,10 @@ function GM48(_config) constructor {
         }
         catalog = { loaded: true, failed: false, name: string(gm48_field(_game, "name", "")), achievements: _achievements, leaderboards: _leaderboards };
         if (is_struct(achievements)) achievements._on_catalog();
+    };
+
+    static _emit = function(_event) {
+        if (is_method(on_event)) on_event(_event);
     };
 
     static _store_tokens = function(_data) {
