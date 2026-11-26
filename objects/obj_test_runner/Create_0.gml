@@ -12,5 +12,6 @@ show_debug_message(gm48_run_suites([
     gm48_test_leaderboards,
     gm48_test_achievements,
     gm48_test_relay_protocol,
+    gm48_test_relay,
 ]));
 game_end();

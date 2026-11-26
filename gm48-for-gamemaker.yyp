@@ -50,8 +50,20 @@
     },
     {
       "id": {
+        "name": "obj_relay_test",
+        "path": "objects/obj_relay_test/obj_relay_test.yy"
+      }
+    },
+    {
+      "id": {
         "name": "obj_test_runner",
         "path": "objects/obj_test_runner/obj_test_runner.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "rm_relay_test",
+        "path": "rooms/rm_relay_test/rm_relay_test.yy"
       }
     },
     {
@@ -86,8 +98,20 @@
     },
     {
       "id": {
+        "name": "gm48_relay",
+        "path": "scripts/gm48_relay/gm48_relay.yy"
+      }
+    },
+    {
+      "id": {
         "name": "gm48_relay_protocol",
         "path": "scripts/gm48_relay_protocol/gm48_relay_protocol.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_relay_test_tickets",
+        "path": "scripts/gm48_relay_test_tickets/gm48_relay_test_tickets.yy"
       }
     },
     {
@@ -112,6 +136,12 @@
       "id": {
         "name": "gm48_test_leaderboards",
         "path": "scripts/gm48_test_leaderboards/gm48_test_leaderboards.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_test_relay",
+        "path": "scripts/gm48_test_relay/gm48_test_relay.yy"
       }
     },
     {
@@ -146,6 +176,12 @@
       "roomId": {
         "name": "rm_tests",
         "path": "rooms/rm_tests/rm_tests.yy"
+      }
+    },
+    {
+      "roomId": {
+        "name": "rm_relay_test",
+        "path": "rooms/rm_relay_test/rm_relay_test.yy"
       }
     }
   ],

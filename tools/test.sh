@@ -42,6 +42,10 @@ fi
 
 rsync -a --exclude .git --exclude output --exclude dist --exclude .gmcache "$ROOT/" "$WORK/project/"
 python3 "$ROOT/tools/set_first_room.py" "$WORK/project/gm48-for-gamemaker.yyp" "$ROOM"
+# GM48_TEST_PREPARE runs inside the temp copy before building, e.g. to write minted tickets.
+if [ -n "${GM48_TEST_PREPARE:-}" ]; then
+  (cd "$WORK/project" && eval "$GM48_TEST_PREPARE") || exit 2
+fi
 
 LICENSE_ARGS=()
 if [ "$TARGET" = "windows" ]; then
@@ -55,6 +59,11 @@ for attempt in $(seq 1 "$ATTEMPTS"); do
   # perl's alarm gives each attempt a time limit; macOS has no `timeout`.
   DOTNET_EnableWriteXorExecute=0 DOTNET_PROCESSOR_COUNT=1 \
     perl -e 'alarm shift; exec @ARGV' "${ATTEMPT_SECONDS:-300}" gm-cli run --target "$TARGET" --cache-dir "$WORK/cache" ${LICENSE_ARGS[@]+"${LICENSE_ARGS[@]}"} gm48-for-gamemaker.yyp > "$LOG" 2>&1
+  if grep -a -q '"source":"AssetCompiler"' "$LOG"; then
+    grep -a -o 'Error : [^"]*' "$LOG" | sort -u | head -10 >&2
+    echo "Compile errors. Log: $LOG" >&2
+    exit 1
+  fi
   line="$(grep -a -o "$MARKER [A-Z].*" "$LOG" | tail -1)"
   if [ -n "$line" ]; then
     echo "$line"
