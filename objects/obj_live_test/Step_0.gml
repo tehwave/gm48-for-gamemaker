@@ -23,6 +23,33 @@ if (current_time - step_started > _limit) {
 var _boards = host.leaderboards;
 var _board = _boards.board(live.leaderboard_id);
 switch (step) {
+    case "catalog":
+        host.load_catalog();
+        step = "catalog_wait";
+        break;
+
+    case "catalog_wait":
+        if (host.catalog.failed) {
+            fail("catalog failed: " + host.last_error);
+            exit;
+        }
+        if (host.catalog.loaded) {
+            if (is_undefined(host.find_achievement(live.held_uuid)) || is_undefined(host.find_leaderboard(live.leaderboard_id))) {
+                fail("the catalog is missing the test achievement or leaderboard");
+                exit;
+            }
+            if (!host.achievements.award(live.held_uuid) || !host.leaderboards.submit(live.leaderboard_id, 777)) {
+                fail("signed-out progress was not held");
+                exit;
+            }
+            if (array_length(host.achievements.held()) != 1 || array_length(host.leaderboards.held()) != 1) {
+                fail("held lists are wrong");
+                exit;
+            }
+            advance("sign_in", "catalog loaded without a token; an award and a score were held while signed out");
+        }
+        break;
+
     case "sign_in":
         if (!host.sign_in() || !peer.sign_in()) {
             fail("sign_in refused");
@@ -47,7 +74,20 @@ switch (step) {
                 fail("host profile name is " + host.user.name);
                 exit;
             }
-            advance("score", "device sign-in for two players; profile " + host.user.name);
+            advance("held_wait", "device sign-in for two players; profile " + host.user.name);
+        }
+        break;
+
+    case "held_wait":
+        if (host.achievements.earned(live.held_uuid) && array_length(host.leaderboards.held()) == 0 && !_board.sending && !_board.loading && is_undefined(host._active) && array_length(host._queue) == 0) {
+            if (_board.failed) {
+                fail("the held score was refused: " + _board.note);
+                exit;
+            }
+            advance("score", "the held award and score landed after sign-in");
+        } else if (host.achievements.failed(live.held_uuid)) {
+            fail("the held award failed: " + host.last_error);
+            exit;
         }
         break;
 
@@ -73,22 +113,18 @@ switch (step) {
                 fail("a score over the highest score was not refused (note: " + _board.note + ")");
                 exit;
             }
-            _boards.load(live.leaderboard_id);
+            _boards.load_page(live.leaderboard_id, "me");
             advance("load_wait", "score over the limit refused: " + _board.note);
         }
         break;
 
     case "load_wait":
-        if (!_board.loading) {
-            var _found = false;
-            for (var _i = 0; _i < array_length(_board.scores); ++_i) {
-                if (string(_board.scores[_i].value) == "1234") _found = true;
-            }
-            if (!_found) {
-                fail("the stored score is not on the leaderboard");
+        if (!_board.loading && is_undefined(host._active)) {
+            if (!is_struct(_board.you) || string(_board.you.value) != "1234" || is_undefined(_board.rank)) {
+                fail("the player's best is not on the leaderboard page (" + string(_board.you) + ")");
                 exit;
             }
-            advance("award", "leaderboard loads the stored score");
+            advance("award", "the board opens on the player's page: best 1234, rank " + string(_board.rank));
         }
         break;
 

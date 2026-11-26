@@ -29,7 +29,7 @@ peer = make_client();
 peer._is_browser = function() { return true; }; // browser rules: memory only, no shared ini
 restored = undefined;
 
-step = "sign_in";
+step = "catalog";
 step_started = current_time;
 printed_codes = false;
 host_heard_peer = false;

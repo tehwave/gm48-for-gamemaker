@@ -46,19 +46,23 @@ What has actually been run, and where. GameMaker LTS 2026 (IDE 2026.0.0.16, runt
 
 ## Live check against a local gm48.net
 
-`tools/live-test.sh <gm48.net checkout> <relay checkout> <records.json>` runs `rm_live_test` against a local gm48.net (this branch, served as `http://gm48-plugin.test`) and a local relay. Two clients sign in with the device flow; the script approves each code in the local database for a test user. Then they submit scores, award an achievement, host and join a match, and restore a saved sign-in.
+`tools/live-test.sh <gm48.net checkout> <relay checkout> <records.json>` runs `rm_live_test` against a local gm48.net (this branch, served as `http://gm48-plugin.test`) and a local relay. The catalog loads without a sign-in, and an award and a score are made while signed out. Then two clients sign in with the device flow (the script approves each code in the local database for a test user), the held award and score land, and they submit scores, open the board on the player's page, award an achievement, host and join a match, and restore a saved sign-in.
 
-Desktop (macOS, VM), `GM48LIVE PASS 10 checks`:
+Desktop (macOS, VM), `GM48LIVE PASS 12 checks`, and the GX.games browser runtime (`gm-cli package --target operagx`, served from `http://localhost:8766` in Chromium), `GM48LIVE PASS 12 checks`, whose last check is that the browser build keeps no saved sign-in:
 
+- The catalog loads without a token, and an award and a score made signed out are held.
 - Device sign-in for two players, and the host's profile loads.
+- The held award and score land after sign-in.
 - A score is stored without a Game-Token, and one over the leaderboard's highest score is refused with "The score is outside this leaderboard's limits."
-- The leaderboard loads the stored score, and the achievement is awarded without a Game-Token.
+- The board opens on the player's page with their best and rank, and the achievement is awarded without a Game-Token.
 - A session is hosted, a second player joins by code, the host receives the player's message through the relay, and the host sees the player leave.
-- A saved desktop sign-in restores after a restart.
+- A saved desktop sign-in restores after a restart (desktop), or no sign-in is kept (browser).
 
-Browser (the GX.games WASM runtime from `gm-cli package --target operagx`, served from `http://localhost:8766` in Chromium), all 10 checks pass, and the last is that the browser build keeps no saved sign-in. Two things only showed up there:
+The live check does not draw the screens, so achievement icons loading from gm48.net (and falling back in a browser that refuses them) are covered by the unit checks only.
 
-- **Error replies arrive with their HTTP status but an empty body.** A sign-in poll's 400 `authorization_pending` therefore looked like a failure. The client now keeps polling on a bodiless 400, reads a bodiless 401 on the code request as a wrong Client ID, treats a bodiless 400 on a token refresh as `invalid_grant`, and gives leaderboard refusals (403, 422, 429) the package's own sentences.
-- **The runtime pauses the game when the page loses focus**, which stops polling until the player returns. The player who left reached the host later than on desktop.
+Earlier browser findings that still hold:
+
+- **Error replies arrive with their HTTP status but an empty body.** The client keeps polling on a bodiless 400, reads a bodiless 401 on the code request as a wrong Client ID, treats a bodiless 400 on a token refresh as `invalid_grant`, and gives leaderboard refusals (403, 422, 429) the package's own sentences.
+- **The runtime pauses the game when the page loses focus**, which stops polling until the player returns.
 
 Not run: an HTML5 export from the IDE (gm-cli cannot build HTML5), Windows (the PC builds over SSH but needs its desktop session to run a game), Linux, YYC, and a full match over `wss://`.
