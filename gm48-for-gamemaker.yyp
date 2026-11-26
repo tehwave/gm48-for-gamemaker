@@ -1,0 +1,86 @@
+{
+  "$GMProject": "v1",
+  "%Name": "gm48-for-gamemaker",
+  "AudioGroups": [
+    {
+      "$GMAudioGroup": "v1",
+      "%Name": "audiogroup_default",
+      "exportDir": "",
+      "name": "audiogroup_default",
+      "resourceType": "GMAudioGroup",
+      "resourceVersion": "2.0",
+      "targets": -1
+    }
+  ],
+  "configs": {
+    "children": [],
+    "name": "Default"
+  },
+  "defaultScriptType": 1,
+  "Folders": [
+    {
+      "$GMFolder": "",
+      "%Name": "Tests",
+      "folderPath": "folders/Tests.yy",
+      "name": "Tests",
+      "resourceType": "GMFolder",
+      "resourceVersion": "2.0"
+    }
+  ],
+  "ForcedPrefabProjectReferences": [],
+  "IncludedFiles": [],
+  "isEcma": false,
+  "LibraryEmitters": [],
+  "MetaData": {},
+  "name": "gm48-for-gamemaker",
+  "resources": [
+    {
+      "id": {
+        "name": "obj_test_runner",
+        "path": "objects/obj_test_runner/obj_test_runner.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "rm_tests",
+        "path": "rooms/rm_tests/rm_tests.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_test_support",
+        "path": "scripts/gm48_test_support/gm48_test_support.yy"
+      }
+    }
+  ],
+  "resourceType": "GMProject",
+  "resourceVersion": "2.0",
+  "RoomOrderNodes": [
+    {
+      "roomId": {
+        "name": "rm_tests",
+        "path": "rooms/rm_tests/rm_tests.yy"
+      }
+    }
+  ],
+  "templateType": null,
+  "TextureGroups": [
+    {
+      "$GMTextureGroup": "",
+      "%Name": "Default",
+      "autocrop": true,
+      "border": 2,
+      "compressFormat": "bz2",
+      "customOptions": "",
+      "directory": "",
+      "groupParent": null,
+      "isScaled": true,
+      "loadType": "default",
+      "mipsToGenerate": 0,
+      "name": "Default",
+      "resourceType": "GMTextureGroup",
+      "resourceVersion": "2.0",
+      "targets": -1
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Run the GML test suites headless and pass only on "GM48TESTS PASS".
+#
+# usage: tools/test.sh [--room rm_tests] [--marker GM48TESTS] [--attempts 5]
+#
+# The repo is copied to a temp folder with the test room first, so the example
+# project keeps its own start room. GameMaker writes part of its build output to
+# ./output under the current directory, so the run happens inside the copy.
+#
+# macOS: gm-cli runs Igor, which crashes now and then on this Mac (a .NET access
+# violation, or the runner failing to read options.ini). Each attempt starts
+# from a clean cache. Windows: run this from Git Bash on the desktop, never over
+# SSH: the runner needs a desktop session to open its window.
+set -u
+
+ROOM="rm_tests"
+MARKER="GM48TESTS"
+ATTEMPTS=5
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --room) ROOM="$2"; shift 2 ;;
+    --marker) MARKER="$2"; shift 2 ;;
+    --attempts) ATTEMPTS="$2"; shift 2 ;;
+    *) echo "unknown option $1" >&2; exit 2 ;;
+  esac
+done
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/gm48-tests.XXXXXX")"
+LOG="$WORK/run.log"
+
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) TARGET="windows" ;;
+  Darwin) TARGET="mac" ;;
+  *) TARGET="linux" ;;
+esac
+
+if [ "$TARGET" = "windows" ] && [ -n "${SSH_CONNECTION:-}" ]; then
+  echo "Run this on the Windows desktop, not over SSH: the GameMaker runner needs a desktop session." >&2
+  exit 2
+fi
+
+rsync -a --exclude .git --exclude output --exclude dist --exclude .gmcache "$ROOT/" "$WORK/project/"
+python3 "$ROOT/tools/set_first_room.py" "$WORK/project/gm48-for-gamemaker.yyp" "$ROOM"
+
+LICENSE_ARGS=()
+if [ "$TARGET" = "windows" ]; then
+  LICENSE_FILE="$(ls -d "$APPDATA"/GameMakerStudio2-LTS2026/*_*/licence.plist 2>/dev/null | head -1)"
+  [ -n "$LICENSE_FILE" ] && LICENSE_ARGS=(--license "$LICENSE_FILE")
+fi
+
+cd "$WORK/project" || exit 2
+for attempt in $(seq 1 "$ATTEMPTS"); do
+  rm -rf "$WORK/cache" output
+  DOTNET_EnableWriteXorExecute=0 DOTNET_PROCESSOR_COUNT=1 \
+    gm-cli run --target "$TARGET" --cache-dir "$WORK/cache" ${LICENSE_ARGS[@]+"${LICENSE_ARGS[@]}"} gm48-for-gamemaker.yyp > "$LOG" 2>&1
+  line="$(grep -a -o "$MARKER [A-Z].*" "$LOG" | tail -1)"
+  if [ -n "$line" ]; then
+    echo "$line"
+    case "$line" in
+      "$MARKER PASS"*) exit 0 ;;
+      *) echo "log: $LOG" >&2; exit 1 ;;
+    esac
+  fi
+  echo "attempt $attempt: no result line ($(grep -a -c 'AccessViolation\|exited with non-zero' "$LOG") crash lines)" >&2
+done
+echo "No result after $ATTEMPTS attempts. Log: $LOG" >&2
+echo "Fallback: open the project in GameMaker, move $ROOM to the top of the room order and press F5." >&2
+exit 1
