@@ -1,9 +1,12 @@
 /// Leaderboards for global.gm48. Turn on modules.leaderboards in gm48_config.
 ///
 /// Read global.gm48.leaderboards.board(id) to draw a leaderboard. Its fields:
-///   name, scores (in the leaderboard's order), mine (the player's scores),
-///   loading, sending, failed, and note (a sentence to show the player, or "").
-/// The leaderboard ID is on your game's dashboard on gm48.net.
+///   name; rows, one page of [{ rank, user_id, player, value, is_you }] in the board's order;
+///   page, pages, total; rank (the signed-in player's place, or undefined); you (their row,
+///   even when it is on another page, or undefined); loading, sending, failed, and note (a
+///   sentence to show the player, or "").
+/// Pages load without a sign-in. The leaderboard ID is on your game's dashboard on gm48.net.
+/// global.gm48.ui.show_leaderboard(id) draws all of this for you.
 ///
 /// @param {Struct.GM48} _core
 function GM48Leaderboards(_core) constructor {
@@ -17,33 +20,31 @@ function GM48Leaderboards(_core) constructor {
     static board = function(_id) {
         var _key = string(_id);
         if (!variable_struct_exists(_boards, _key)) {
-            _boards[$ _key] = { id: _id, name: "", scores: [], mine: [], loading: false, sending: false, failed: false, note: "" };
+            _boards[$ _key] = { id: _id, name: "", rows: [], page: 0, pages: 1, total: 0, rank: undefined, you: undefined, loading: false, sending: false, failed: false, note: "" };
         }
         return _boards[$ _key];
     };
 
-    /// Load a leaderboard's scores. Call it from a button or when a screen opens, not every Step.
+    /// Load one page of 8 scores. _page is a number from 1, or "me" for the page that holds
+    /// the signed-in player (page 1 when signed out). Call it when a screen opens or the
+    /// page changes, not every Step.
     /// @param {Real} _id
-    static load = function(_id) {
-        var _owner = self; // a struct literal's self is the literal, not this module
+    /// @param {Real|String} _page
+    /// @return {Bool}
+    static load_page = function(_id, _page) {
         var _board = board(_id);
-        _board.loading = _client._request({
-            kind: "leaderboard", method: "GET", path: "leaderboards/" + string(_id), body: "", content_type: "",
-            done: method({ owner: _owner, id: _id }, function(_status, _data, _text) { owner._loaded(id, _status, _data, false); }),
-        });
+        _board.loading = _queue_page(_id, _page, false);
         return _board.loading;
     };
 
-    /// Load the signed-in player's own scores on a leaderboard.
-    /// @param {Real} _id
-    static load_mine = function(_id) {
+    static _queue_page = function(_id, _page, _for_you) {
         var _owner = self; // a struct literal's self is the literal, not this module
-        var _board = board(_id);
-        _board.loading = _client._request({
-            kind: "leaderboard_mine", method: "GET", path: "leaderboards/" + string(_id) + "/me", body: "", content_type: "",
-            done: method({ owner: _owner, id: _id }, function(_status, _data, _text) { owner._loaded(id, _status, _data, true); }),
-        });
-        return _board.loading;
+        var _job = {
+            kind: "leaderboard_page", method: "GET", body: "", content_type: "",
+            path: "games/" + string(_client.config.game_id) + "/leaderboards/" + string(_id) + "?page=" + string(_page),
+            done: method({ owner: _owner, id: _id, for_you: _for_you }, function(_status, _data, _text) { owner._loaded(id, _status, _data, for_you); }),
+        };
+        return _client.ready ? _client._request(_job) : _client._request_public(_job);
     };
 
     /// Submit a score for the signed-in player. A value can be a number or text such as a
@@ -70,23 +71,51 @@ function GM48Leaderboards(_core) constructor {
         return _queued;
     };
 
-    static _loaded = function(_id, _status, _data, _mine) {
+    static _loaded = function(_id, _status, _data, _for_you) {
         var _board = board(_id);
-        _board.loading = false;
         var _leaderboard = gm48_field(_data, "data");
-        if (_status == 200 && is_struct(_leaderboard)) {
-            _board.name = string(gm48_field(_leaderboard, "name", _board.name));
-            var _scores = gm48_field(_leaderboard, "scores", []);
-            if (!is_array(_scores)) _scores = [];
-            if (_mine) {
-                _board.mine = _scores;
-            } else {
-                _board.scores = _scores;
+        var _meta = gm48_field(_data, "meta");
+        if (_status != 200 || !is_struct(_leaderboard) || !is_struct(_meta)) {
+            if (!_for_you) {
+                _board.loading = false;
+                _fail(_board, _status, _data);
             }
-            _board.failed = false;
             return;
         }
-        _fail(_board, _status, _data);
+        var _rows = [];
+        var _scores = gm48_field(_leaderboard, "scores", []);
+        for (var _i = 0; is_array(_scores) && _i < array_length(_scores); ++_i) {
+            var _user = gm48_field(_scores[_i], "user_id", 0);
+            array_push(_rows, {
+                rank: gm48_field(_scores[_i], "rank", 0),
+                user_id: _user,
+                player: string(gm48_field(_scores[_i], "player", "")),
+                value: string(gm48_field(_scores[_i], "value", "")),
+                is_you: _client.ready && _user == _client.user.id,
+            });
+        }
+        var _yours = undefined;
+        for (var _i = 0; _i < array_length(_rows); ++_i) if (_rows[_i].is_you) _yours = _rows[_i];
+        if (_for_you) {
+            // Only the player's row was wanted from this page.
+            _board.you = _yours;
+            return;
+        }
+        _board.loading = false;
+        _board.failed = false;
+        _board.name = string(gm48_field(_leaderboard, "name", _board.name));
+        _board.rows = _rows;
+        _board.page = gm48_field(_meta, "page", 1);
+        _board.pages = max(1, gm48_field(_meta, "pages", 1));
+        _board.total = gm48_field(_meta, "total", array_length(_rows));
+        var _rank = gm48_field(_meta, "rank");
+        _board.rank = is_real(_rank) || is_int64(_rank) ? _rank : undefined;
+        _board.you = _yours;
+        if (is_undefined(_yours) && !is_undefined(_board.rank)) {
+            // The player is on another page: fetch it once and pin their row.
+            var _per_page = max(1, gm48_field(_meta, "per_page", 8));
+            _queue_page(_id, ((_board.rank - 1) div _per_page) + 1, true);
+        }
     };
 
     /// Scores made while signed out, waiting for the player to sign in.
@@ -131,7 +160,7 @@ function GM48Leaderboards(_core) constructor {
             if (is_struct(gm48_field(_data, "data"))) _client._emit({ type: "scored", id: _id, value: _value, held: false, from_hold: _was_held });
             // A kept better score answers 200 with no data and a message: show the player's best.
             _board.note = is_struct(gm48_field(_data, "data")) ? "" : string(gm48_field(_data, "message", ""));
-            load_mine(_id);
+            load_page(_id, "me");
             return;
         }
         _fail(_board, _status, _data);
@@ -156,7 +185,13 @@ function GM48Leaderboards(_core) constructor {
     };
 
     static _on_signed_out = function() {
-        _boards = {};
+        var _keys = variable_struct_get_names(_boards);
+        for (var _i = 0; _i < array_length(_keys); ++_i) {
+            var _board = _boards[$ _keys[_i]];
+            _board.rank = undefined;
+            _board.you = undefined;
+            for (var _r = 0; _r < array_length(_board.rows); ++_r) _board.rows[_r].is_you = false;
+        }
     };
 
     // Hooks the core calls on every module. Leaderboards load only when your game asks.
