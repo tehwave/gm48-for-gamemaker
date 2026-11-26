@@ -63,4 +63,29 @@ function gm48_test_catalog() {
     gm48_test_reply(_client, 200, gm48_test_catalog_reply());
     gm48_check(_client.catalog.loaded, "a public reply is not dropped by a session change");
     _client.dispose();
+
+    // A catalog that failed at boot loads again, signed in, once the player signs in.
+    _client = gm48_test_client({ leaderboards: false, achievements: true, multiplayer: false });
+    _client.load_catalog();
+    gm48_test_reply(_client, 0, "");
+    gm48_check(_client.catalog.failed, "an offline boot fails the catalog");
+    gm48_test_sign_in(_client);
+    var _catalog_sent = undefined;
+    for (var _i = 0; _i < array_length(global.gm48_sent); ++_i) if (global.gm48_sent[_i].url == "https://gm48.test/api/v4/games/12") _catalog_sent = global.gm48_sent[_i];
+    gm48_check(gm48_test_last_sent().url == "https://gm48.test/api/v4/games/12" && gm48_test_last_sent().headers[$ "Authorization"] == "Bearer access-1", "signing in loads a failed catalog again, with the player's token");
+    gm48_check(!_client.achievements.award("aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee") && _client.last_error == "Achievements are still loading from gm48.net.", "an award before the catalog says why it waits");
+    gm48_test_reply(_client, 200, gm48_test_catalog_reply());
+    gm48_check(_client.catalog.loaded && !_client.catalog.failed, "the catalog loads after sign-in");
+    gm48_test_reply(_client, 200, { data: [] });
+    gm48_check(_client.achievements.award("aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"), "achievements work once it loads");
+    _client.dispose();
+
+    // retry() loads a failed catalog again too.
+    _client = gm48_test_client();
+    _client.load_catalog();
+    gm48_test_reply(_client, 500, "");
+    var _count = array_length(global.gm48_sent);
+    _client.retry();
+    gm48_check(array_length(global.gm48_sent) > _count && gm48_test_last_sent().url == "https://gm48.test/api/v4/games/12", "retry loads a failed catalog");
+    _client.dispose();
 }

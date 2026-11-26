@@ -32,6 +32,8 @@ function GM48UI(_core) constructor {
     _page_born = 0;
     _page_direction = 0;
     _hits = [];             // clickable prompts from the last Draw GUI: [{ action, x, y, w, h }]
+    _steps = 0;             // counts Steps, so the Step a panel closes still keeps the input
+    _closed_step = -1;
 
     // Seams that tests replace.
     _now = function() {
@@ -60,7 +62,9 @@ function GM48UI(_core) constructor {
     };
 
     /// Open the sign-in panel and ask gm48.net for a code.
-    static open_sign_in = function() {
+    /// @param {Bool} [_from_board] true when opened from the leaderboard, which reopens after
+    static open_sign_in = function(_from_board = false) {
+        if (!_from_board) _return_board = -1;
         _open("sign_in");
         _approved_at = -1;
         if (_client.phase == "signed_out") _client.sign_in();
@@ -81,9 +85,11 @@ function GM48UI(_core) constructor {
         if (panel == "sign_in" && !_client.ready) _client.cancel_sign_in();
         var _closed = panel;
         panel = "none";
+        _closed_step = _steps; // the key that closed it must not reach the game this Step
         _sound(config.sound.back);
         if (is_method(on_close)) on_close({ panel: _closed, choice: _choice });
-        if (_closed == "sign_in" && _choice == "signed_in" && _return_board >= 0) {
+        if (_closed == "sign_in" && _return_board >= 0) {
+            // Sign-in opened from the board goes back to it, signed in or not.
             var _board = _return_board;
             _return_board = -1;
             show_leaderboard(_board);
@@ -93,7 +99,7 @@ function GM48UI(_core) constructor {
     /// True while a panel is open: skip your own input so a key isn't used twice.
     /// @return {Bool}
     static wants_input = function() {
-        return panel != "none";
+        return panel != "none" || _closed_step == _steps;
     };
 
     /// How far an animation started at _start has run, 0 to 1. With reduced motion every
@@ -128,6 +134,7 @@ function GM48UI(_core) constructor {
 
     /// obj_gm48's Step calls this through global.gm48.step().
     static step = function() {
+        _steps += 1;
         var _now_ms = _now();
         var _device = _input.last_device();
         if (_device != "") device = _device;
@@ -256,7 +263,7 @@ function GM48UI(_core) constructor {
                 if (_client.ready) return;
                 if (panel == "leaderboard") {
                     _return_board = board_id;
-                    open_sign_in();
+                    open_sign_in(true);
                     return;
                 }
                 if (panel != "none") return;

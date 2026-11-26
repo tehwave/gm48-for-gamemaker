@@ -75,16 +75,18 @@ function GM48(_config) constructor {
         if (!is_undefined(_saved)) _restore(_saved);
     };
 
-    /// Load the game's achievements and leaderboards from gm48.net. start() calls this;
-    /// call it again from a Retry button when catalog.failed is true. Needs no sign-in.
+    /// Load the game's achievements and leaderboards from gm48.net. start() calls this, and
+    /// signing in or retry() call it again when it failed. Needs no sign-in; once signed in
+    /// it carries the player's token, which also opens a private game's own catalog.
     /// @return {Bool}
     static load_catalog = function() {
         var _owner = self; // a struct literal's self is the literal, not this client
         catalog.failed = false;
-        return _request_public({
+        var _job = {
             kind: "catalog", method: "GET", path: "games/" + string(config.game_id), body: "", content_type: "",
             done: method({ owner: _owner }, function(_status, _data, _text) { owner._received_catalog(_status, _data); }),
-        });
+        };
+        return ready ? _request(_job) : _request_public(_job);
     };
 
     /// An achievement from the catalog by UUID, or undefined.
@@ -160,6 +162,7 @@ function GM48(_config) constructor {
 
     /// Try again after a failure: resumes a saved session or starts sign-in.
     static retry = function() {
+        if (catalog.failed) load_catalog();
         if (phase == "signed_out") {
             if (_access != "") {
                 _check_session();
@@ -397,6 +400,8 @@ function GM48(_config) constructor {
         message = "Signed in as " + user.name + ".";
         session_generation += 1;
         _save_tokens();
+        // A catalog that failed at boot (offline, say) loads again before anything needs it.
+        if (catalog.failed) load_catalog();
         _each_module("_on_signed_in");
         // Held progress goes after the modules' own loads: awards first, then scores.
         if (is_struct(achievements)) achievements._send_held();

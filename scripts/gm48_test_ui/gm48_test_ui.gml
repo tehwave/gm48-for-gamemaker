@@ -223,6 +223,47 @@ function gm48_test_ui() {
     }
 }
 
+/// Checks for the review fixes: the closing key stays with the package, and sign-in from a board returns to it.
+function gm48_test_ui_review() {
+    var _client = gm48_test_ui_client();
+    var _ui = _client.ui;
+    var _closed = [];
+    _ui.on_close = method({ closed: _closed }, function(_info) { array_push(closed, _info); });
+
+    // The key that closes a panel is not handed to the game in the same Step.
+    _ui.show_leaderboard(3);
+    gm48_test_reply(_client, 200, gm48_test_page_reply(1, 1, 3, undefined, 1, 3));
+    gm48_test_ui_press(_client, "confirm");
+    gm48_check(_ui.panel == "none" && _ui.wants_input(), "wants_input stays true in the Step a panel closes");
+    _ui.step();
+    gm48_check(!_ui.wants_input(), "and is false from the next Step");
+
+    // Sign-in opened from the board returns to the board when it is left.
+    _ui.show_leaderboard(3);
+    gm48_test_reply(_client, 200, gm48_test_page_reply(1, 1, 3, undefined, 1, 3));
+    gm48_test_ui_press(_client, "sign_in");
+    gm48_check(_ui.panel == "sign_in", "Sign in on the board opens sign-in");
+    _client._active = undefined;
+    _client._queue = [];
+    gm48_test_ui_press(_client, "back");
+    gm48_check(_ui.panel == "leaderboard" && _ui.board_id == 3, "Back from that sign-in returns to the board");
+    _client._active = undefined;
+    _client._queue = [];
+    gm48_test_ui_press(_client, "back");
+    gm48_check(_ui.panel == "none" && _closed[array_length(_closed) - 1].panel == "leaderboard", "the board then closes as usual");
+
+    // A later sign-in from the menu does not bring back an old board.
+    _ui.step();
+    _ui.account_pressed();
+    gm48_test_reply(_client, 200, gm48_test_code_reply());
+    gm48_test_reply_after_poll(_client, 5000, { token_type: "Bearer", access_token: "access-1", refresh_token: "refresh-1", expires_in: 3600 });
+    gm48_test_reply(_client, 200, { data: { id: 7, name: "Ada", avatar_asset: "" } });
+    _ui.step();
+    gm48_test_ui_wait(_client, 1600);
+    gm48_check(_ui.panel == "none", "signing in from the menu closes to the game, not to an old board");
+    _client.dispose();
+}
+
 /// Checks for the drawing helpers that need no screen.
 function gm48_test_ui_draw() {
     var _client = gm48_test_ui_client();

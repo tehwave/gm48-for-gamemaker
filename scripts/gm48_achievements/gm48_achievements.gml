@@ -65,7 +65,10 @@ function GM48Achievements(_core) constructor {
     /// Failures wait for retry(), so a Step event cannot send a failing award every frame.
     /// @param {String} _uuid
     static award = function(_uuid) {
-        if (!_client.catalog.loaded) return false;
+        if (!_client.catalog.loaded) {
+            if (_client.ready) _client.last_error = "Achievements are still loading from gm48.net.";
+            return false;
+        }
         if (!_client.ready) {
             // Signed out: keep it for this session and send it once the player signs in.
             if (find(_uuid) < 0) return false;

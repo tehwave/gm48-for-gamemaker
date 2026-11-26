@@ -15,6 +15,7 @@ show_debug_message(gm48_run_suites([
     gm48_test_held,
     gm48_test_ui,
     gm48_test_ui_draw,
+    gm48_test_ui_review,
     gm48_test_relay_protocol,
     gm48_test_relay,
     gm48_test_multiplayer,
