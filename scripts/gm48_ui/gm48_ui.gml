@@ -113,6 +113,19 @@ function GM48UI(_core) constructor {
         return !config.reduced_motion;
     };
 
+    /// obj_gm48's Async Image Loaded event passes async_load here, so an achievement icon
+    /// that cannot load becomes the plain square instead of being asked for again.
+    static image_loaded = function(_map) {
+        if (!ds_exists(_map, ds_type_map) || !ds_map_exists(_map, "id")) return;
+        var _id = _map[? "id"];
+        var _status = ds_map_exists(_map, "status") ? _map[? "status"] : 0;
+        if (_status >= 0) return;
+        var _urls = variable_struct_get_names(icons);
+        for (var _i = 0; _i < array_length(_urls); ++_i) {
+            if (icons[$ _urls[_i]] == _id) icons[$ _urls[_i]] = -1;
+        }
+    };
+
     /// obj_gm48's Step calls this through global.gm48.step().
     static step = function() {
         var _now_ms = _now();

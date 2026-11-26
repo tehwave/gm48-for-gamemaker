@@ -71,6 +71,24 @@
       "name": "OFL-Montserrat.txt",
       "resourceType": "GMIncludedFile",
       "resourceVersion": "2.0"
+    },
+    {
+      "$GMIncludedFile": "",
+      "%Name": "gm48-logo-navbar.png",
+      "CopyToMask": -1,
+      "filePath": "datafiles",
+      "name": "gm48-logo-navbar.png",
+      "resourceType": "GMIncludedFile",
+      "resourceVersion": "2.0"
+    },
+    {
+      "$GMIncludedFile": "",
+      "%Name": "gm48-icon-256x256.png",
+      "CopyToMask": -1,
+      "filePath": "datafiles",
+      "name": "gm48-icon-256x256.png",
+      "resourceType": "GMIncludedFile",
+      "resourceVersion": "2.0"
     }
   ],
   "isEcma": false,
@@ -326,8 +344,20 @@
     },
     {
       "id": {
+        "name": "gm48_ui_draw",
+        "path": "scripts/gm48_ui_draw/gm48_ui_draw.yy"
+      }
+    },
+    {
+      "id": {
         "name": "gm48_ui_layout",
         "path": "scripts/gm48_ui_layout/gm48_ui_layout.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_ui_theme",
+        "path": "scripts/gm48_ui_theme/gm48_ui_theme.yy"
       }
     },
     {

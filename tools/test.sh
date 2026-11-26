@@ -28,6 +28,8 @@ done
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/gm48-tests.XXXXXX")"
 LOG="${GM48_TEST_LOG:-$WORK/run.log}" # GM48_TEST_LOG lets a caller watch the run while it happens
+# Each run copies the project and runtime (about 650 MB). Keep only the log afterwards.
+trap 'rm -rf "$WORK/project" "$WORK/cache"' EXIT
 
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*) TARGET="windows" ;;

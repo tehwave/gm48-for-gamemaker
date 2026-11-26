@@ -222,3 +222,33 @@ function gm48_test_ui() {
         gm48_check(_ok, "the " + _corners[_c] + " toast stays inside the margin");
     }
 }
+
+/// Checks for the drawing helpers that need no screen.
+function gm48_test_ui_draw() {
+    var _client = gm48_test_ui_client();
+    var _ui = _client.ui;
+
+    // A failed icon load keeps the square, and is never asked for again.
+    _ui.icons[$ "https://gm48.test/s1.png"] = -1;
+    gm48_check(gm48_ui_icon(_ui, "https://gm48.test/s1.png") == -1, "a failed icon stays the square");
+    gm48_check(_ui.icons[$ "https://gm48.test/s1.png"] == -1, "a failed icon is not retried");
+    gm48_check(gm48_ui_icon(_ui, "") == -1, "no URL, no icon");
+    _ui.image_loaded(ds_map_create());
+    var _map = ds_map_create();
+    _map[? "id"] = 4321;
+    _map[? "status"] = -1;
+    _ui.icons[$ "https://gm48.test/s9.png"] = 4321;
+    _ui.image_loaded(_map);
+    ds_map_destroy(_map);
+    gm48_check(_ui.icons[$ "https://gm48.test/s9.png"] == -1, "an icon that fails to load becomes the square");
+
+    // Words and keys the screens print.
+    gm48_check(gm48_ui_ordinal(1) == "1st" && gm48_ui_ordinal(2) == "2nd" && gm48_ui_ordinal(3) == "3rd" && gm48_ui_ordinal(4) == "4th", "ordinals 1 to 4");
+    gm48_check(gm48_ui_ordinal(11) == "11th" && gm48_ui_ordinal(12) == "12th" && gm48_ui_ordinal(13) == "13th" && gm48_ui_ordinal(21) == "21st" && gm48_ui_ordinal(23) == "23rd" && gm48_ui_ordinal(112) == "112th", "ordinals in the teens and beyond");
+    gm48_check(gm48_ui_key_label(_ui, "sign_in") == "F1" && gm48_ui_key_label(_ui, "back") == "Esc" && gm48_ui_key_label(_ui, "page_next") == ">", "keyboard key caps");
+    _ui.device = "gamepad";
+    gm48_check(gm48_ui_key_label(_ui, "confirm") == "A" && gm48_ui_key_label(_ui, "back") == "B" && gm48_ui_key_label(_ui, "sign_in") == "View" && gm48_ui_key_label(_ui, "page_prev") == "LB", "gamepad buttons");
+    gm48_check(gm48_ui_address("https://gm48.net/oauth/device") == "gm48.net/oauth/device", "the address drops its scheme");
+    gm48_check(gm48_ui_format_code("bcdfghjk") == "BCDF-GHJK", "the code is grouped in fours");
+    _client.dispose();
+}
