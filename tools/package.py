@@ -76,11 +76,17 @@ def build_package(tool, package_version):
         PACKAGE.unlink(missing_ok=True)
         # ProjectTool can crash during parallel version conversion on one worker per core.
         environment = {**os.environ, 'DOTNET_PROCESSOR_COUNT': '1', 'DOTNET_EnableWriteXorExecute': '0'}
-        subprocess.run([
+        command = [
             tool, 'EXPORT', f'SOURCE={stage / PROJECT_NAME}', f'DESTINATION={PACKAGE}',
             'PACKAGETYPE=Package', 'PACKAGENAME=gm48 for GameMaker', 'PACKAGEID=gm48.gamemaker',
             f'PACKAGEVERSION={package_version}', f'ADDITIONALFILES={stage / "LICENSE"}',
-        ], check=True, env=environment)
+        ]
+        # ProjectTool sometimes aborts inside .NET on this Mac; a fresh try usually works.
+        for attempt in range(1, 4):
+            if subprocess.run(command, env=environment).returncode == 0 and PACKAGE.exists():
+                return
+            print(f'ProjectTool attempt {attempt} failed', file=sys.stderr)
+        raise SystemExit('ProjectTool failed three times.')
 
 
 def build_example():
@@ -96,9 +102,12 @@ def build_example():
     kept = {Path(r['id']['path']).parent.as_posix() for r in project['resources']}
     with zipfile.ZipFile(EXAMPLE, 'w', zipfile.ZIP_DEFLATED) as archive:
         archive.writestr(PROJECT_NAME, json.dumps(project, indent=2) + '\n')
-        for path in sorted(ROOT.rglob('*')):
-            relative = path.relative_to(ROOT)
-            if not path.is_file() or relative.parts[0] in skip_dirs or path.name == '.DS_Store' or relative.as_posix() == PROJECT_NAME:
+        # Only files git tracks, so local settings or a saved gm48_auth.ini never ship.
+        tracked = subprocess.run(['git', 'ls-files'], cwd=ROOT, check=True, capture_output=True, text=True).stdout.split('\n')
+        for name in sorted(n for n in tracked if n):
+            path = ROOT / name
+            relative = Path(name)
+            if not path.is_file() or relative.parts[0] in skip_dirs or relative.as_posix() == PROJECT_NAME:
                 continue
             if relative.parts[0] in ('scripts', 'objects', 'rooms') and relative.parent.as_posix() not in kept:
                 continue
@@ -122,6 +131,9 @@ def check_archives(config, package_version):
             assert any(f'rooms/{room}/' in e for e in entries), f'{room} is missing from the example'
         assert any(e.endswith('OFL-Montserrat.txt') for e in entries), 'The font licence is missing from the example'
         assert not any('gm48_test_' in e or 'rm_tests' in e for e in entries), 'The example holds test files'
+        tracked = set(subprocess.run(['git', 'ls-files'], cwd=ROOT, check=True, capture_output=True, text=True).stdout.split('\n'))
+        untracked = [e for e in entries if e not in tracked and e != PROJECT_NAME]
+        assert not untracked, f'The example holds files git does not track: {untracked[:5]}'
         assert archive.read('scripts/gm48_config/gm48_config.gml').decode() == config, 'The example gm48_config is not clean'
         print(f'PASS {EXAMPLE.name}: {len(entries)} entries, every example room, font licence, no tests')
 

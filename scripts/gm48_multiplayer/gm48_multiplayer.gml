@@ -83,16 +83,21 @@ function GM48Multiplayer(_core) constructor {
     /// relay socket closes: GameMaker sends no WebSocket close frame, so the order matters.
     static leave = function() {
         if (is_undefined(session)) return false;
+        _tell_left();
+        relay.close();
+        return true;
+    };
+
+    /// Tell gm48.net this player is out (the host closes the session), then forget it.
+    static _tell_left = function() {
         var _hosting = role == "host";
         _client._request({
             kind: "session_leave", method: _hosting ? "DELETE" : "POST",
             path: _path("/" + session.id + (_hosting ? "" : "/leave")), body: "", content_type: "",
             done: function(_status, _data, _text) {},
         });
-        relay.close();
         session = undefined;
         role = "";
-        return true;
     };
 
     /// Take the relay's events. Call once per Step. A connection refused before WELCOME (most
@@ -101,14 +106,18 @@ function GM48Multiplayer(_core) constructor {
         var _events = relay.poll();
         for (var _i = array_length(_events) - 1; _i >= 0; --_i) {
             var _event = _events[_i];
-            if (_event.type != "closed" || is_undefined(session) || _ticket_retried) continue;
+            if (_event.type != "closed" || is_undefined(session)) continue;
             // GameMaker does not report the relay's close code, so a connection that dies
             // before WELCOME is treated like an expired ticket too.
-            if (_event.code == 4002 || _event.code == 4003 || _event.code == 4005 || !gm48_field(_event, "welcomed", true)) {
+            var _refused = _event.code == 4002 || _event.code == 4003 || _event.code == 4005 || !gm48_field(_event, "welcomed", true);
+            if (_refused && !_ticket_retried) {
                 _ticket_retried = true;
                 array_delete(_events, _i, 1);
                 _seat("POST", _path("/" + session.id + "/join"), "{}", false);
+                continue;
             }
+            // The match is over for this player: say so on gm48.net and free the lobby.
+            _tell_left();
         }
         return _events;
     };

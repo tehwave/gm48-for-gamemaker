@@ -71,7 +71,9 @@ function gm48_test_multiplayer() {
     _before = array_length(global.gm48_sent);
     array_push(_multiplayer.relay._events, { type: "closed", code: 4002, message: "Could not join the match." });
     _events = _multiplayer.poll();
-    gm48_check(array_length(global.gm48_sent) == _before && array_length(_events) == 1 && _events[0].type == "closed", "a second expired ticket is reported, not retried");
+    gm48_check(array_length(_events) == 1 && _events[0].type == "closed", "a second expired ticket is reported");
+    gm48_check(array_length(global.gm48_sent) == _before + 1 && string_pos("/leave", gm48_test_last_sent().url) > 0, "a second expired ticket is not retried; the player leaves instead");
+    gm48_test_reply(_client, 204, "");
 
     // A connection that dies before WELCOME also gets one fresh ticket: GameMaker does not
     // report the relay's close code.
@@ -82,9 +84,21 @@ function gm48_test_multiplayer() {
     gm48_check(array_length(_events) == 0 && string_pos("/join", gm48_test_last_sent().url) > 0, "a close before WELCOME gets a fresh ticket");
     gm48_test_reply(_client, 200, gm48_test_session_reply(1));
     array_push(_multiplayer.relay._events, { type: "closed", code: 0, message: "The connection to the match was lost.", welcomed: true });
-    _before = array_length(global.gm48_sent);
     _events = _multiplayer.poll();
-    gm48_check(array_length(_events) == 1 && array_length(global.gm48_sent) == _before, "a close after WELCOME reaches the game");
+    gm48_check(array_length(_events) == 1 && is_undefined(_multiplayer.session), "a close after WELCOME reaches the game and ends the session");
+    gm48_test_reply(_client, 204, "");
+
+    // A close that is not retried ends the match: gm48.net hears, and the session is gone.
+    _multiplayer.join_code("abc123");
+    gm48_test_reply(_client, 200, gm48_test_session_reply(1));
+    array_push(_multiplayer.relay._events, { type: "closed", code: 0, message: "The connection to the match was lost.", welcomed: true });
+    _events = _multiplayer.poll();
+    gm48_check(array_length(_events) == 1 && _events[0].type == "closed", "a lost connection reaches the game");
+    gm48_check(is_undefined(_multiplayer.session) && _multiplayer.role == "", "a lost connection forgets the session");
+    gm48_check(gm48_test_last_sent().method == "POST" && string_pos("/leave", gm48_test_last_sent().url) > 0, "a peer whose connection ended tells gm48.net it left");
+    gm48_test_reply(_client, 204, "");
+    gm48_check(_multiplayer.join_code("abc123"), "the lobby works again after a lost connection");
+    gm48_test_reply(_client, 200, gm48_test_session_reply(1));
 
     // A peer leaves through the leave endpoint.
     _multiplayer.relay.slot = 1;

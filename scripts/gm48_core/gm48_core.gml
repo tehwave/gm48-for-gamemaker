@@ -49,7 +49,7 @@ function GM48(_config) constructor {
         return current_time;
     };
     _is_browser = function() {
-        return os_browser != browser_not_a_browser;
+        return gm48_is_browser_platform(os_browser, os_type);
     };
 
     // Modules are created after the core's own state, so they can read it.
@@ -347,16 +347,18 @@ function GM48(_config) constructor {
             }
             return;
         }
-        if (_status == 0) {
-            // Offline: keep the tokens and let the waiting job report the failure.
-            var _waiting = _after_refresh;
-            _after_refresh = undefined;
-            if (!is_undefined(_waiting)) _received_api(_waiting, 0, undefined, "");
+        // Only gm48.net saying the refresh token is no good ends the session. Offline, a
+        // maintenance page or a rate limit keeps the tokens, and the waiting job hears why.
+        var _error = gm48_field(_data, "error", "");
+        if (_error == "invalid_grant" || _error == "invalid_request" || _error == "invalid_client") {
+            sign_out();
+            last_error = "Your session ended. Sign in again.";
+            message = last_error;
             return;
         }
-        sign_out();
-        last_error = "Your session ended. Sign in again.";
-        message = last_error;
+        var _waiting = _after_refresh;
+        _after_refresh = undefined;
+        if (!is_undefined(_waiting)) _received_api(_waiting, _status, _data, "");
     };
 
     static _received_api = function(_job, _status, _data, _text) {

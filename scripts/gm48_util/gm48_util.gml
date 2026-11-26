@@ -72,3 +72,12 @@ function gm48_now() {
 function gm48_field(_struct, _name, _fallback = undefined) {
     return (is_struct(_struct) && variable_struct_exists(_struct, _name)) ? _struct[$ _name] : _fallback;
 }
+
+/// Whether a build runs in a web browser: the HTML5 export, GX.games or Opera GX. Browser
+/// builds keep tokens in memory only, because every hosted game shares one web address.
+/// @param {Real} _os_browser os_browser
+/// @param {Real} _os_type os_type
+/// @return {Bool}
+function gm48_is_browser_platform(_os_browser, _os_type) {
+    return _os_browser != browser_not_a_browser || _os_type == os_gxgames || _os_type == os_operagx;
+}

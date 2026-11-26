@@ -158,6 +158,38 @@ function gm48_test_core() {
     gm48_check(_client._access == "" && _client._refresh_token == "", "invalid_grant clears the tokens");
     _client.dispose();
 
+    // A refresh that fails for any other reason keeps the player signed in.
+    var _server_errors = [[503, "<html>Down for maintenance</html>"], [429, "{\"message\":\"Too Many Attempts.\"}"], [500, "{\"error\":\"server_error\"}"]];
+    for (var _e = 0; _e < array_length(_server_errors); ++_e) {
+        _client = gm48_test_client();
+        gm48_test_sign_in(_client);
+        global.gm48_probe_status = -1;
+        _client._request({ kind: "probe", method: "GET", path: "games/12/sessions", body: "", content_type: "", done: function(_status, _data, _text) { global.gm48_probe_status = _status; } });
+        gm48_test_reply(_client, 401, {});
+        gm48_test_reply(_client, _server_errors[_e][0], _server_errors[_e][1]);
+        gm48_check(_client.ready && _client._refresh_token == "refresh-1" && _client._access == "access-1", "a " + string(_server_errors[_e][0]) + " refresh keeps the sign-in");
+        gm48_check(global.gm48_probe_status == _server_errors[_e][0], "the waiting job hears the refresh failure");
+        _client.dispose();
+    }
+
+    // invalid_request and invalid_client end the session like invalid_grant.
+    var _final_errors = ["invalid_request", "invalid_client"];
+    for (var _e = 0; _e < array_length(_final_errors); ++_e) {
+        _client = gm48_test_client();
+        gm48_test_sign_in(_client);
+        _client._request({ kind: "probe", method: "GET", path: "games/12/sessions", body: "", content_type: "", done: function(_status, _data, _text) {} });
+        gm48_test_reply(_client, 401, {});
+        gm48_test_reply(_client, 400, { error: _final_errors[_e] });
+        gm48_check(!_client.ready && _client._refresh_token == "", _final_errors[_e] + " ends the session");
+        _client.dispose();
+    }
+
+    // GX.games and HTML5 builds count as browsers, so tokens stay out of shared storage.
+    gm48_check(gm48_is_browser_platform(browser_chrome, os_windows), "an HTML5 build is a browser");
+    gm48_check(gm48_is_browser_platform(browser_not_a_browser, os_gxgames), "a GX.games build is a browser");
+    gm48_check(gm48_is_browser_platform(browser_not_a_browser, os_operagx), "an Opera GX build is a browser");
+    gm48_check(!gm48_is_browser_platform(browser_not_a_browser, os_windows) && !gm48_is_browser_platform(browser_not_a_browser, os_macosx), "desktop builds are not browsers");
+
     // A reply from before sign-out is dropped.
     _client = gm48_test_client();
     gm48_test_sign_in(_client);
