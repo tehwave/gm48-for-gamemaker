@@ -10,10 +10,18 @@ What has actually been run, and where. GameMaker LTS 2026 (IDE 2026.0.0.16, runt
 | --- | --- |
 | `gm48_test_util` | URL and form encoding, JSON, UUIDs, Unix time |
 | `gm48_test_core` | device sign-in (pending, slow_down, expiry, denial), tokens, refresh and replay, sign-out, stored sessions, HTTP status handling, storage rules |
-| `gm48_test_leaderboards` | submit, load, kept better scores, refusals with the server's message |
-| `gm48_test_achievements` | catalog, awards, 409, failures held for retry, 429 cooldown |
+| `gm48_test_leaderboards` | paged loads without sign-in, page me and the pinned row, submit, kept better scores, refusals with the server's message |
+| `gm48_test_achievements` | items from the catalog, awards, 409, failures held for retry, 429 cooldown |
+| `gm48_test_catalog` | the public catalog at start, failures, surviving sign-out and session changes |
+| `gm48_test_held` | awards and best scores kept while signed out, sent once after sign-in, 409 dropped quietly |
+| `gm48_test_ui` | the menu label, toasts (timing, queue, the sign-in strip once), sign-in and leaderboard panels, input and mouse, sounds, reduced motion, layout at several GUI sizes and corners |
+| `gm48_test_ui_draw` | icon fallbacks, ordinals, key and button labels, addresses and codes |
 | `gm48_test_relay_protocol` | frame encoding and decoding against byte fixtures from the relay's protocol |
 | `gm48_test_relay` | connect, HELLO, WELCOME, messages, joins and leaves, send rules, keepalive, timeouts |
+
+## Screens
+
+`tools/shots.sh` captured all eleven example screens in faked states on macOS (`GM48SHOTS PASS 11`), and the README's screenshots are those captures. They are the visual check for `gm48_ui_draw`, which `tools/test.sh` compiles but does not run. Checked by eye at 1280x720 only: the layout tests cover other GUI sizes, but no other size has been captured.
 
 ## Live relay check
 
@@ -30,7 +38,7 @@ What has actually been run, and where. GameMaker LTS 2026 (IDE 2026.0.0.16, runt
 
 ## Packages
 
-`python3 tools/package.py <ProjectTool>` built `dist/gm48.yymps` (30 entries) and `dist/gm48-for-gamemaker-example.yyz` (61 entries). Its checks passed: every package resource and included file is present, no example or test files are in the package, `gm48_config` is clean, and `PACKAGEVERSION` matches `GM48_VERSION`. A filled-in Game ID was refused.
+`python3 tools/package.py <ProjectTool>` built `dist/gm48.yymps` (43 entries, including the screens' Montserrat fonts, font licence and gm48 logo) and `dist/gm48-for-gamemaker-example.yyz` (81 entries). Its checks passed: every package resource and included file is present, no example or test files are in the package, `gm48_config` is clean, and `PACKAGEVERSION` matches `GM48_VERSION`. A filled-in Game ID was refused.
 
 - A fresh LTS 2026 project with the package's files merged in compiled with `gm-cli compile` for `mac` and for `operagx` (the GX.games browser runtime).
 - The example `.yyz` unpacked and compiled for `mac`.

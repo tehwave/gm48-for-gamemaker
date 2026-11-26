@@ -23,11 +23,14 @@ PACKAGE = DIST / 'gm48.yymps'
 EXAMPLE = DIST / 'gm48-for-gamemaker-example.yyz'
 
 PACKAGE_RESOURCES = {
-    'obj_gm48', 'gm48_config', 'gm48_core', 'gm48_util', 'gm48_sign_in_panel', 'gm48_leaderboards',
+    'obj_gm48', 'gm48_config', 'gm48_core', 'gm48_util', 'gm48_leaderboards',
     'gm48_achievements', 'gm48_relay_protocol', 'gm48_relay', 'gm48_multiplayer',
+    'gm48_ui', 'gm48_ui_layout', 'gm48_ui_theme', 'gm48_ui_draw',
 }
-PACKAGE_FILES = {'gm48-README.txt', 'GM48-LICENSE.txt'}
-NOT_IN_PACKAGE = ('rm_', 'obj_example', 'obj_test_runner', 'obj_relay_test', 'gm48_test_', 'example_', '.ttf')
+# The screens' fonts and pictures travel with the package as included files.
+SCREEN_FILES = ('Montserrat-Regular.ttf', 'Montserrat-SemiBold.ttf', 'OFL-Montserrat.txt', 'gm48-logo-navbar.png', 'gm48-icon-256x256.png')
+PACKAGE_FILES = {'gm48-README.txt', 'GM48-LICENSE.txt', *SCREEN_FILES}
+NOT_IN_PACKAGE = ('rm_', 'obj_example', 'obj_test_runner', 'obj_relay_test', 'gm48_test_', 'example_')
 EXAMPLE_ROOMS = {'rm_start', 'rm_leaderboard', 'rm_achievements', 'rm_multiplayer'}
 
 
@@ -70,6 +73,8 @@ def build_package(tool, package_version):
             shutil.copytree(ROOT / relative, stage / relative)
         (stage / 'datafiles').mkdir()
         shutil.copy2(ROOT / 'README.md', stage / 'datafiles/gm48-README.txt')
+        for name in SCREEN_FILES:
+            shutil.copy2(ROOT / 'datafiles' / name, stage / 'datafiles' / name)
         shutil.copy2(ROOT / 'LICENSE', stage / 'datafiles/GM48-LICENSE.txt')
         shutil.copy2(ROOT / 'LICENSE', stage / 'LICENSE')
         (stage / PROJECT_NAME).write_text(json.dumps(project, indent=2) + '\n')

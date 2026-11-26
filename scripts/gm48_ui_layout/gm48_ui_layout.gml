@@ -14,14 +14,14 @@ function gm48_ui_layout(_gui_w, _gui_h, _corner = "top_right") {
     var _panel = function(_w, _h, _scale, _gui_w, _gui_h) {
         return { x: (_gui_w - _w * _scale) / 2, y: (_gui_h - _h * _scale) / 2, w: _w * _scale, h: _h * _scale };
     };
-    var _toast_w = 420 * _scale;
+    var _toast_w = 440 * _scale;
     var _right = string_pos("right", _corner) > 0;
     var _bottom = string_pos("bottom", _corner) == 1;
     var _tallest = 170 * _scale; // a toast with the sign-in strip
     return {
         scale: _scale,
         margin: _margin,
-        sign_in: _panel(600, 536, _scale, _gui_w, _gui_h),
+        sign_in: _panel(600, 600, _scale, _gui_w, _gui_h),
         leaderboard: _panel(640, 688, _scale, _gui_w, _gui_h),
         toast: {
             x: _right ? _gui_w - _margin - _toast_w : _margin,

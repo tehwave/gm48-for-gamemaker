@@ -1,26 +1,18 @@
-/// @description One action per state, so the next key is always obvious.
-var _gm48 = global.gm48;
+/// @description Up and Down choose, Enter selects, H opens help.
+var _ui = global.gm48.ui;
+if (is_struct(_ui) && _ui.wants_input()) exit; // the sign-in panel is open: it has the keys
 if (keyboard_check_pressed(ord("H"))) help = !help;
 if (help) {
     if (keyboard_check_pressed(vk_escape)) help = false;
     exit;
 }
-switch (_gm48.phase) {
-    case "signed_out":
-        if (keyboard_check_pressed(vk_enter)) _gm48.sign_in();
-        break;
-    case "requesting_code":
-    case "loading_profile":
-        if (keyboard_check_pressed(vk_escape)) _gm48.cancel_sign_in();
-        break;
-    case "waiting":
-        if (keyboard_check_pressed(vk_enter)) _gm48.open_sign_in_page();
-        if (keyboard_check_pressed(vk_escape)) _gm48.cancel_sign_in();
-        break;
-    case "ready":
-        if (keyboard_check_pressed(ord("1"))) room_goto(rm_leaderboard);
-        if (keyboard_check_pressed(ord("2"))) room_goto(rm_achievements);
-        if (keyboard_check_pressed(ord("3"))) room_goto(rm_multiplayer);
-        if (keyboard_check_pressed(ord("O"))) _gm48.sign_out();
-        break;
+if (keyboard_check_pressed(vk_down)) selected = (selected + 1) mod array_length(items);
+if (keyboard_check_pressed(vk_up)) selected = (selected + array_length(items) - 1) mod array_length(items);
+if (!keyboard_check_pressed(vk_enter)) exit;
+switch (items[selected]) {
+    case "Leaderboard": room_goto(rm_leaderboard); break;
+    case "Achievements": room_goto(rm_achievements); break;
+    case "Multiplayer": room_goto(rm_multiplayer); break;
+    case "account": if (is_struct(_ui)) _ui.account_pressed(); break; // sign in, or sign out
+    case "Exit": game_end(); break;
 }

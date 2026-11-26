@@ -201,9 +201,9 @@ function gm48_test_ui() {
 
     // Layout: the canvas at 1280x720, scaled and kept inside the margin elsewhere.
     var _layout = gm48_ui_layout(1280, 720, "top_right");
-    gm48_check(_layout.scale == 1 && _layout.sign_in.x == 340 && _layout.sign_in.y == 92 && _layout.sign_in.w == 600, "the sign-in panel sits where the canvas has it");
+    gm48_check(_layout.scale == 1 && _layout.sign_in.x == 340 && _layout.sign_in.y == 60 && _layout.sign_in.w == 600, "the sign-in panel sits where the canvas has it");
     gm48_check(_layout.leaderboard.x == 320 && _layout.leaderboard.w == 640 && _layout.leaderboard.y == 16, "the leaderboard sits where the canvas has it");
-    gm48_check(_layout.toast.x == 820 && _layout.toast.y == 40 && _layout.toast.w == 420, "the first toast slot is inside the margin");
+    gm48_check(_layout.toast.x == 800 && _layout.toast.y == 40 && _layout.toast.w == 440, "the first toast slot is inside the margin");
     var _sizes = [[1920, 1080], [960, 540], [1280, 1024], [2560, 1080]];
     for (var _s = 0; _s < array_length(_sizes); ++_s) {
         var _w = _sizes[_s][0], _h = _sizes[_s][1];
@@ -218,7 +218,7 @@ function gm48_test_ui() {
         _layout = gm48_ui_layout(1280, 720, _corners[_c]);
         var _bottom = string_pos("bottom", _corners[_c]) == 1;
         var _toast_h = 170;
-        var _ok = _layout.toast.x >= 40 && _layout.toast.x + 420 <= 1240 && (_bottom ? _layout.toast.y + _toast_h <= 680 + 0.5 && _layout.toast_direction == -1 : _layout.toast.y == 40 && _layout.toast_direction == 1);
+        var _ok = _layout.toast.x >= 40 && _layout.toast.x + 440 <= 1240 && (_bottom ? _layout.toast.y + _toast_h <= 680 + 0.5 && _layout.toast_direction == -1 : _layout.toast.y == 40 && _layout.toast_direction == 1);
         gm48_check(_ok, "the " + _corners[_c] + " toast stays inside the margin");
     }
 }

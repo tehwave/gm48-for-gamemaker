@@ -9,16 +9,11 @@ if (!is_struct(_achievements)) {
     example_prompts([["Esc", "Back"]]);
     exit;
 }
-if (!global.gm48.ready) {
-    example_message(_inner, "Sign in first", "Go back and sign in with your gm48.net account.");
-    example_prompts([["Esc", "Back"]]);
-    exit;
-}
 var _failed = achievement_uuid != "" && _achievements.failed(achievement_uuid);
 var _text = achievement_uuid == ""
     ? "Set achievement_uuid in example_config to award one from this screen."
     : (_failed ? global.gm48.last_error : "");
-var _y = example_message(_inner, "Your achievements in this game", _text) + 18;
+var _y = example_message(_inner, global.gm48.ready ? "Your achievements in this game" : "Achievements in this game", _text) + 18;
 example_font("body");
 draw_set_halign(fa_left);
 var _count = min(array_length(_achievements.items), 8);
@@ -28,7 +23,7 @@ if (_count == 0) {
 }
 for (var _i = 0; _i < _count; ++_i) {
     var _item = _achievements.items[_i];
-    var _state = _item.earned ? "Earned" : (_achievements.pending(_item.uuid) ? "Sending" : "");
+    var _state = _item.earned ? "Earned" : (_achievements.pending(_item.uuid) ? "Sending" : (array_contains(_achievements.held(), _item.uuid) ? "Kept until you sign in" : ""));
     draw_set_colour(_item.earned ? EXAMPLE_COLOUR_ACCENT : EXAMPLE_COLOUR_TEXT);
     draw_text(_inner.x, _y + _i * 44, _item.name);
     draw_set_colour(EXAMPLE_COLOUR_DIM);

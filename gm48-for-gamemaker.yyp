@@ -266,12 +266,6 @@
     },
     {
       "id": {
-        "name": "gm48_sign_in_panel",
-        "path": "scripts/gm48_sign_in_panel/gm48_sign_in_panel.yy"
-      }
-    },
-    {
-      "id": {
         "name": "gm48_test_achievements",
         "path": "scripts/gm48_test_achievements/gm48_test_achievements.yy"
       }
