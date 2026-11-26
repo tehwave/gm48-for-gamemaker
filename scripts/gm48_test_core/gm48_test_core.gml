@@ -169,6 +169,35 @@ function gm48_test_core() {
     gm48_check(global.gm48_probe_status == -1, "a reply from before sign-out is dropped");
     _client.dispose();
 
+    // GameMaker reports 4xx and 5xx replies with a negative status but a real http_status.
+    _client = gm48_test_client();
+    gm48_test_sign_in(_client);
+    global.gm48_probe_status = -1;
+    _client._request({ kind: "probe", method: "GET", path: "games/12/sessions", body: "", content_type: "", done: function(_status, _data, _text) { global.gm48_probe_status = _status; } });
+    var _event = ds_map_create();
+    _event[? "id"] = _client._active.request_id + 1000;
+    _event[? "status"] = 0;
+    _client.http_event(_event);
+    gm48_check(global.gm48_probe_status == -1, "an unrelated HTTP event is ignored");
+    _event[? "id"] = _client._active.request_id;
+    _event[? "status"] = 1;
+    _client.http_event(_event);
+    gm48_check(global.gm48_probe_status == -1, "a progress event is ignored");
+    _event[? "status"] = -1;
+    _event[? "http_status"] = 403;
+    _event[? "result"] = "{\"message\":\"No.\"}";
+    _client.http_event(_event);
+    gm48_check(global.gm48_probe_status == 403, "a negative status with an HTTP status keeps the HTTP status");
+    _client._request({ kind: "probe", method: "GET", path: "games/12/sessions", body: "", content_type: "", done: function(_status, _data, _text) { global.gm48_probe_status = _status; } });
+    _event[? "id"] = _client._active.request_id;
+    _event[? "status"] = -1;
+    _event[? "http_status"] = 0;
+    _event[? "result"] = "";
+    _client.http_event(_event);
+    gm48_check(global.gm48_probe_status == 0, "a negative status without an HTTP status is a dropped connection");
+    ds_map_destroy(_event);
+    _client.dispose();
+
     // JSON bodies.
     _client = gm48_test_client();
     gm48_test_sign_in(_client);

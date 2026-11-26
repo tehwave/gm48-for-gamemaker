@@ -54,6 +54,7 @@ function GM48(_config) constructor {
 
     // Modules are created after the core's own state, so they can read it.
     if (config.modules.leaderboards) leaderboards = new GM48Leaderboards(self);
+    if (config.modules.achievements) achievements = new GM48Achievements(self);
 
     #region Public
 
@@ -152,10 +153,14 @@ function GM48(_config) constructor {
         if (is_undefined(_active) || _map[? "id"] != _active.request_id) return;
         var _status = _map[? "status"];
         if (_status == 1) return; // still downloading
-        if (_status < 0) {
+        // GameMaker reports 4xx and 5xx replies with a negative status but a real
+        // http_status. Only a missing http_status means the connection failed.
+        var _http_status = _map[? "http_status"];
+        if (_status < 0 && (!is_real(_http_status) || _http_status <= 0)) {
             _received(_active, 0, "");
         } else {
-            _received(_active, _map[? "http_status"], _map[? "result"]);
+            var _result = _map[? "result"];
+            _received(_active, _http_status, is_string(_result) ? _result : "");
         }
     };
 
