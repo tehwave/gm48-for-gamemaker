@@ -28,3 +28,11 @@ What has actually been run, and where. GameMaker LTS 2026 (IDE 2026.0.0.16, runt
 - **GameMaker raises no Async Networking event when the relay closes a WebSocket.** Seen on macOS over `ws://` against a local relay: the relay logged `hello_failed` with code 4001 for a bad ticket, and the game got nothing. The client therefore treats silence as the signal. An open socket without WELCOME after 10 s could not join. After WELCOME, the relay answers every PING (sent every 5 quiet seconds), so 15 s without any frame means the room is gone. A failed send also closes. Multiplayer fetches one fresh ticket when a connection dies before WELCOME.
 - **`wss://game-relay.gm48.net` connects natively.** On macOS, `network_socket_wss` reported a successful connect on port 443 to the production relay. With a deliberately invalid ticket the client then reported "Could not join the match." after 10 s, as designed. A real match over `wss://` needs a real ticket from gm48.net and is part of the live check below.
 - Not yet run: Windows (the PC can build over SSH but needs its desktop session to run a game), Linux, YYC.
+
+## Packages
+
+`python3 tools/package.py <ProjectTool>` built `dist/gm48.yymps` (30 entries) and `dist/gm48-for-gamemaker-example.yyz` (61 entries). Its checks passed: every package resource and included file is present, no example or test files are in the package, `gm48_config` is clean, and `PACKAGEVERSION` matches `GM48_VERSION`. A filled-in Game ID was refused.
+
+- A fresh LTS 2026 project with the package's files merged in compiled with `gm-cli compile` for `mac` and for `operagx` (the GX.games browser runtime).
+- The example `.yyz` unpacked and compiled for `mac`.
+- The IDE's own Tools > Import Local Package was not run here.
