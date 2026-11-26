@@ -64,6 +64,7 @@ function GM48(_config) constructor {
     if (config.modules.leaderboards) leaderboards = new GM48Leaderboards(self);
     if (config.modules.achievements) achievements = new GM48Achievements(self);
     if (config.modules.multiplayer) multiplayer = new GM48Multiplayer(self);
+    ui = (variable_struct_exists(config, "ui") && config.ui.enabled) ? new GM48UI(self) : undefined;
 
     #region Public
 
@@ -140,8 +141,8 @@ function GM48(_config) constructor {
     static cancel_sign_in = function() {
         if (phase != "requesting_code" && phase != "waiting") return;
         session_generation += 1;
-        _queue = [];
-        _active = undefined;
+        _queue = array_filter(_queue, function(_job) { return _job.public; });
+        if (!is_undefined(_active) && !_active.public) _active = undefined;
         _reset_code();
         phase = "signed_out";
         message = "Sign-in cancelled.";
@@ -195,6 +196,7 @@ function GM48(_config) constructor {
             }
         }
         _each_module("_step");
+        if (is_struct(ui)) ui.step();
     };
 
     /// obj_gm48's Async HTTP event passes async_load here.
@@ -478,6 +480,7 @@ function GM48(_config) constructor {
     };
 
     static _emit = function(_event) {
+        if (is_struct(ui)) ui._on_event(_event);
         if (is_method(on_event)) on_event(_event);
     };
 

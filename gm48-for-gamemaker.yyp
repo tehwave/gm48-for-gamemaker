@@ -308,8 +308,26 @@
     },
     {
       "id": {
+        "name": "gm48_test_ui",
+        "path": "scripts/gm48_test_ui/gm48_test_ui.yy"
+      }
+    },
+    {
+      "id": {
         "name": "gm48_test_util",
         "path": "scripts/gm48_test_util/gm48_test_util.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_ui",
+        "path": "scripts/gm48_ui/gm48_ui.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_ui_layout",
+        "path": "scripts/gm48_ui_layout/gm48_ui_layout.yy"
       }
     },
     {
