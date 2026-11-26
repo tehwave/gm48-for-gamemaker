@@ -1,10 +1,10 @@
 # gm48 for GameMaker
 
-Add gm48.net sign-in, achievements, leaderboards and online multiplayer to your GameMaker game. Make your achievements and leaderboards on gm48.net, write a few lines, and the package draws the sign-in screen, the achievement pop-ups and the leaderboard for you, in gm48's style.
+Add gm48.net sign-in, achievements and leaderboards to your GameMaker game, with online multiplayer when you want it. Make your achievements and leaderboards on gm48.net, write a few lines, and the package draws the sign-in screen, the achievement pop-ups and the leaderboard for you, in gm48's style.
 
 Players sign in by approving a short code on gm48.net, so your build carries no passwords or secrets. It works the same in desktop and browser builds, and anything a player earns before signing in is kept until they do.
 
-![A leaderboard drawn by the package: the top eight players, with your own row highlighted](docs/screenshots/06-leaderboard.png)
+![A leaderboard drawn by the package: the top eight players, with the player's own row highlighted](docs/screenshots/06-leaderboard.png)
 
 ## Download
 
@@ -17,27 +17,25 @@ Both are on the [releases page](https://github.com/tehwave/gm48-for-gamemaker/re
 
 1. In GameMaker, choose **Tools > Import Local Package**, pick `gm48.yymps` and import everything.
 2. Put `obj_gm48` in your first room, first in the room's Instance Creation Order. It is persistent, so place it once. It also draws the package's screens.
-3. Your game needs a page on gm48.net, which you get by submitting it to the game jam. Open **Dashboard**, your game, then **Leaderboards** or **Achievements** and choose **Set up sign-in**. Copy the **Game ID** and **Client ID** into `gm48_config`.
-4. In `gm48_config`, set the modules your game uses to `true`.
+3. Your game needs its page on gm48.net, which is created when you submit your game to the gm(48). Open **Dashboard**, your game, then **Leaderboards** or **Achievements** and choose **Set up sign-in**. Copy the **Game ID** and **Client ID** into `gm48_config`.
+4. Open the script `gm48_config`, paste your two IDs and set the modules your game uses to `true`. Leave the rest as it is.
 
 ```gml
-function gm48_config() {
-    return {
-        base_url: "https://gm48.net",
-        game_id: 1234,               // your Game ID
-        client_id: "your-client-id", // your Client ID
-        modules: { leaderboards: true, achievements: true, multiplayer: false },
-        ui: { enabled: true, sign_in_key: vk_f1, toast_corner: "top_right", reduced_motion: false,
-              prompts: { play_again: "Play again", menu: "Menu" }, sound: { toast: -1, confirm: -1, back: -1 } },
-    };
-}
+base_url: "https://gm48.net",
+game_id: 1234,               // your Game ID
+client_id: "your-client-id", // your Client ID
+modules: { leaderboards: true, achievements: true, multiplayer: false },
 ```
+
+5. Add the sign-in item to your menu (next section), run your game and choose it. The sign-in screen opens with a code to approve on gm48.net.
 
 Everything is reached through `global.gm48`. Every call returns at once and gm48.net answers in the background, so your game keeps running.
 
 ## Your Menu
 
 Add one item to your own main menu, in your own style. The package gives you its text and handles the rest:
+
+Put these in your menu object's events:
 
 ```gml
 // Draw GUI: the item's text is "Sign in to gm48", or "Sign out Ada" once signed in
@@ -51,7 +49,7 @@ Choosing it opens the sign-in screen. The player opens the address on their phon
 
 ![The sign-in screen over a game's menu, showing the address and a code to enter](docs/screenshots/02-sign-in-waiting.png)
 
-While one of the package's screens is open it uses the keyboard and gamepad, so skip your own input then:
+While one of the package's screens is open it uses the keyboard and gamepad, so put this at the top of each Step event that reads input:
 
 ```gml
 if (global.gm48.ui.wants_input()) exit;
@@ -80,15 +78,15 @@ When the player isn't signed in yet, the achievement is kept and the first pop-u
 Create a leaderboard on your game's dashboard and copy its line with **Copy code**. Submit the run's score at game over, then show the board:
 
 ```gml
-global.gm48.leaderboards.submit(3, score); // High scores
+global.gm48.leaderboards.submit(3, score); // 3 is the leaderboard ID that Copy code gives you
 global.gm48.ui.show_leaderboard(3);
 ```
 
 The board opens on the player's page, eight players at a time, with their row highlighted. When they are further down, their own row stays pinned at the bottom with their real place. Left and right change pages.
 
-![A leaderboard where you are 23rd: the top seven, a gap, and your row at the bottom](docs/screenshots/07-leaderboard-your-place.png)
+![A leaderboard where the player is 23rd: the top seven, a gap, and the player's row at the bottom](docs/screenshots/07-leaderboard-your-place.png)
 
-Signed out, the board still shows, and your score waits until you sign in. Only your best score per board is kept until then.
+Signed out, the board still shows, and the player's score waits until they sign in. Only their best score per board is kept until then.
 
 ![A signed-out leaderboard with a bar: You scored 12400. Sign in to gm48 to put it on this board.](docs/screenshots/08-leaderboard-signed-out.png)
 
@@ -153,17 +151,7 @@ A player can still send a score through their own sign-in, as with any client-si
 | Leaderboard notes say the score is outside the limits | Check the cheat checks on the leaderboard's settings page. |
 | "Could not join the match." | The join code was wrong, or the host left. Host or join again. |
 
-## Tests
-
-- `tools/test.sh` runs every GML check headless and passes on `GM48TESTS PASS`.
-- `tools/relay-test.sh <gm48-game-relay checkout>` runs a host and a player through a local relay.
-- `tools/shots.sh` saves a screenshot of every example screen; `tools/shots.sh docs/screenshots` refreshes the ones in this README.
-
-On Windows, run them from Git Bash on the desktop. If a run cannot start, open the project in GameMaker, move `rm_tests` to the top of the room order and press F5. `docs/VERIFICATION.md` lists what has been run.
-
-## Packaging
-
-`python3 tools/package.py <ProjectTool>` builds `dist/gm48.yymps` and the example `.yyz`. On macOS, ProjectTool is at `/Applications/GameMaker LTS 2026.app/Contents/MacOS/arm64/packages/project-tool-osx-arm64/ProjectTool`.
+Running the package's own checks and building it are covered in `CONTRIBUTING.md`.
 
 ## Licences
 
