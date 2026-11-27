@@ -85,6 +85,7 @@ function gm48_test_leaderboards() {
         [422, "The score is outside this leaderboard's limits."],
     ];
     for (var _i = 0; _i < array_length(_refusals); ++_i) {
+        global.gm48_fake_time += 2500; // the same score within two seconds would count as one run
         _boards.submit(3, 5, undefined);
         _count = array_length(global.gm48_sent);
         gm48_test_reply(_client, _refusals[_i][0], { message: _refusals[_i][1] });
@@ -96,6 +97,7 @@ function gm48_test_leaderboards() {
     // Browser builds get refusals without a body; the note still explains them.
     var _bodiless = [[422, "The score is outside this leaderboard's limits."], [429, "Too many scores. Try again in a minute."], [403, "gm48.net refused this score."]];
     for (var _b = 0; _b < array_length(_bodiless); ++_b) {
+        global.gm48_fake_time += 2500;
         _boards.submit(3, 5, undefined);
         gm48_test_reply(_client, _bodiless[_b][0], "");
         gm48_check(_boards.board(3).failed && _boards.board(3).note == _bodiless[_b][1], "a bodiless " + string(_bodiless[_b][0]) + " gets the package's sentence");
@@ -111,4 +113,37 @@ function gm48_test_leaderboards() {
     gm48_check(is_undefined(_boards.board(3).you) && is_undefined(_boards.board(3).rank), "signing out forgets the player's place");
     gm48_check(_boards.load_page(3, 1), "pages still load signed out");
     _client.dispose();
+}
+
+/// The same score every Step is sent once; a new run after two seconds is sent again.
+function gm48_test_leaderboards_every_step() {
+    var _submits = function(_client) {
+        var _n = 0;
+        for (var _i = 0; _i < array_length(global.gm48_sent); ++_i) if (string_pos("/scores", global.gm48_sent[_i].url) > 0) _n += 1;
+        for (var _i = 0; _i < array_length(_client._queue); ++_i) if (_client._queue[_i].kind == "leaderboard_submit") _n += 1;
+        return _n;
+    };
+    var _c = gm48_test_client_with_catalog({ leaderboards: true, achievements: false, multiplayer: false });
+    gm48_test_sign_in(_c);
+    repeat (60) _c.leaderboards.submit(3, 1500);
+    gm48_check(_submits(_c) == 1, "the same score every Step is sent once");
+    gm48_test_reply(_c, 200, { data: { id: 1 } });
+    global.gm48_fake_time += 2500;
+    _c.leaderboards.submit(3, 1500);
+    gm48_check(_submits(_c) == 2, "the same score after two seconds is a new run");
+    gm48_check(_c.leaderboards.submit(3, 1500), "a repeated score still answers true");
+    gm48_check(_submits(_c) == 2, "the repeat inside two seconds sends nothing");
+    _c.leaderboards.submit(3, 1600);
+    gm48_check(_submits(_c) == 3, "a different score is sent at once");
+    _c.leaderboards.submit("Fastest run", 1600);
+    gm48_check(_submits(_c) == 3, "the name and the ID are the same board");
+    _c.dispose();
+
+    // Signed out: held, and the repeats are not held again.
+    var _o = gm48_test_client_with_catalog({ leaderboards: true, achievements: false, multiplayer: false });
+    global.gm48_test_scored = 0;
+    _o.on(GM48_EVENT_SCORED, function(_e) { global.gm48_test_scored += 1; });
+    repeat (60) _o.leaderboards.submit(3, 9);
+    gm48_check(global.gm48_test_scored == 1 && array_length(_o.leaderboards.held()) == 1, "a score made signed out every Step is held once");
+    _o.dispose();
 }

@@ -21,7 +21,7 @@ function GM48Leaderboards(_core) constructor {
     static board = function(_id) {
         var _key = string(_id);
         if (!variable_struct_exists(_boards, _key)) {
-            _boards[$ _key] = { id: _id, name: "", rows: [], page: 0, pages: 1, total: 0, rank: undefined, you: undefined, loading: false, sending: false, failed: false, note: "" };
+            _boards[$ _key] = { id: _id, name: "", rows: [], page: 0, pages: 1, total: 0, rank: undefined, you: undefined, last_value: undefined, last_at: 0, loading: false, sending: false, failed: false, note: "" };
         }
         return _boards[$ _key];
     };
@@ -50,7 +50,8 @@ function GM48Leaderboards(_core) constructor {
 
     /// Submit a score for the signed-in player. _board is the leaderboard's name as on
     /// gm48.net, or its ID. A value can be a number or text such as a time ("01:23"). Meta is
-    /// an optional struct saved with the score. Before the catalog loads, the latest score per
+    /// an optional struct saved with the score. The same score again within two seconds is sent once, so
+    /// calling this every Step is safe. Before the catalog loads, the latest score per
     /// board waits and is sent when it arrives.
     /// @param {String|Real} _board
     /// @param {Real|String} _value
@@ -76,6 +77,12 @@ function GM48Leaderboards(_core) constructor {
             return false;
         }
         var _id = _found.id;
+        // The same score again within two seconds is the same run: safe to call every Step.
+        var _last = board(_id);
+        var _now = _client._now();
+        if (!_was_held && !is_undefined(_last.last_value) && string(_value) == _last.last_value && _now - _last.last_at < 2000) return true;
+        _last.last_value = string(_value);
+        _last.last_at = _now;
         if (!_client.ready) return _hold(_id, _value, _meta);
         var _owner = self; // a struct literal's self is the literal, not this module
         var _body = "value=" + gm48_url_encode(string(_value));

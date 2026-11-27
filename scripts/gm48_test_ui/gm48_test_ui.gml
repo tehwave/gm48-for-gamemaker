@@ -364,3 +364,19 @@ function gm48_test_ui_draw() {
     gpu_set_blendmode(bm_normal);
     _client.dispose();
 }
+
+/// Showing the open board every Step does nothing.
+function gm48_test_ui_every_step() {
+    var _u = gm48_test_ui_client();
+    global.gm48_test_opens = 0;
+    _u.on(GM48_EVENT_OPENED, function(_e) { global.gm48_test_opens += 1; });
+    repeat (60) _u.ui.show_leaderboard("Fastest run");
+    gm48_check(global.gm48_test_opens == 1, "showing the open board every Step opens it once");
+    var _before = array_length(global.gm48_sent);
+    gm48_check(_u.ui.show_leaderboard(3), "showing the open board by ID answers true");
+    gm48_check(array_length(global.gm48_sent) == _before && global.gm48_test_opens == 1, "the open board is not reloaded or reopened");
+    _u.ui.close();
+    _u.ui.show_leaderboard(3);
+    gm48_check(global.gm48_test_opens == 2, "after closing, the board opens again");
+    _u.dispose();
+}

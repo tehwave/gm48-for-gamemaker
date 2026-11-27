@@ -77,9 +77,11 @@ function GM48UI(_core) constructor {
     /// @param {String|Real} _board The leaderboard's name as on gm48.net, or its ID.
     /// @return {Bool} False when the name is unknown.
     static show_leaderboard = function(_board) {
-        _waiting_board = undefined; // a newer call replaces one that waits
+        var _same = is_struct(_waiting_board) && is_string(_board) && is_string(_waiting_board.board) && gm48_name_key(_board) == gm48_name_key(_waiting_board.board);
+        if (!_same) _waiting_board = undefined; // a newer call replaces one that waits; the same one keeps its clock
         var _id = _board;
         if (_client.catalog.loaded) {
+            _waiting_board = undefined;
             var _found = _client.find_leaderboard(_board);
             if (!is_struct(_found)) {
                 _client._unknown_name("gm48_show_leaderboard", "leaderboard", _board);
@@ -88,11 +90,12 @@ function GM48UI(_core) constructor {
             _id = _found.id;
         } else if (is_string(_board)) {
             if (!gm48_digits(gm48_name_key(_board))) {
-                _waiting_board = { board: _board, at: _now() }; // a name can't be found before the catalog loads
+                if (!_same) _waiting_board = { board: _board, at: _now() }; // a name can't be found before the catalog loads
                 return true;
             }
             _id = real(gm48_name_key(_board));
         }
+        if (panel == "leaderboard" && board_id == _id) return true; // already showing it: safe every Step
         _open("leaderboard");
         board_id = _id;
         if (is_struct(_client.leaderboards)) _client.leaderboards.load_page(_id, _client.ready ? "me" : 1);
