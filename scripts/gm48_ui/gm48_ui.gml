@@ -28,7 +28,7 @@ function GM48UI(_core) constructor {
     _strip_shown = false;   // only the first signed-out award in a session gets the strip
     _strip_session = -1;    // the client's session_generation when the strip was shown
     _gap_until = 0;
-    _waiting_board = undefined; // a leaderboard asked for by name before the catalog loaded
+    _waiting_board = undefined; // a leaderboard asked for by name before the catalog loaded: { board, at }
     _return_board = -1;     // reopen this board after signing in from it
     _page_born = 0;
     _page_direction = 0;
@@ -76,6 +76,7 @@ function GM48UI(_core) constructor {
     /// catalog loads, a name waits and opens once it has.
     /// @param {String|Real} _board The leaderboard's name as on gm48.net, or its ID.
     static show_leaderboard = function(_board) {
+        _waiting_board = undefined; // a newer call replaces one that waits
         var _id = _board;
         if (_client.catalog.loaded) {
             var _found = _client.find_leaderboard(_board);
@@ -86,7 +87,7 @@ function GM48UI(_core) constructor {
             _id = _found.id;
         } else if (is_string(_board)) {
             if (!gm48_digits(gm48_name_key(_board))) {
-                _waiting_board = _board; // a name can't be found before the catalog loads
+                _waiting_board = { board: _board, at: _now() }; // a name can't be found before the catalog loads
                 return;
             }
             _id = real(gm48_name_key(_board));
@@ -99,6 +100,7 @@ function GM48UI(_core) constructor {
     /// Close whatever panel is open.
     /// @param {String} [_choice] reported in the closed event
     static close = function(_choice = "back") {
+        _waiting_board = undefined;
         if (panel == "none") return;
         if (panel == "sign_in" && !_client.ready) _client.cancel_sign_in();
         var _closed = panel;
@@ -190,9 +192,15 @@ function GM48UI(_core) constructor {
     /// The catalog arrived: open the leaderboard that was asked for by name before it did.
     static _on_catalog = function() {
         if (is_undefined(_waiting_board)) return;
-        var _board = _waiting_board;
+        var _waiting = _waiting_board;
         _waiting_board = undefined;
-        show_leaderboard(_board);
+        // A panel that pops up much later, in the middle of play, would be a surprise.
+        if (_now() - _waiting.at <= 5000) show_leaderboard(_waiting.board);
+    };
+
+    /// The catalog failed: a leaderboard waiting for it is dropped.
+    static _on_catalog_failed = function() {
+        _waiting_board = undefined;
     };
 
     /// The core passes every award and score event here before any listener.
@@ -240,6 +248,7 @@ function GM48UI(_core) constructor {
     #region Internal
 
     static _open = function(_panel) {
+        _waiting_board = undefined;
         panel = _panel;
         _panel_born = _now();
         _client._emit({ type: GM48_EVENT_OPENED, panel: _panel });

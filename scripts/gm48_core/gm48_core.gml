@@ -564,6 +564,7 @@ function GM48(_config) constructor {
         var _game = gm48_field(_data, "data");
         if (_status != 200 || !is_struct(_game)) {
             catalog.failed = true;
+            if (is_struct(ui)) ui._on_catalog_failed();
             last_error = "Could not load this game from gm48.net.";
             if (_status == 404) {
                 _problem("catalog_404", "Game ID " + string(config.game_id) + " isn't on gm48.net. Copy the setup block from your game's GameMaker page again.");

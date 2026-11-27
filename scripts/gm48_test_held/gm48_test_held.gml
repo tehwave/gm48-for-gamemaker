@@ -112,4 +112,53 @@ function gm48_test_held() {
     _wrong.ui.close();
     _wrong.ui.show_leaderboard("Slowest run");
     gm48_check(_wrong.ui.panel == "none" && string_pos("gm48_show_leaderboard: there's no leaderboard called \"Slowest run\". This game's leaderboards are: Fastest run.", global.gm48_test_log[array_length(global.gm48_test_log) - 1]) > 0, "an unknown board is not opened and is said");
+
+    // A signed-in call by name goes out under the UUID / ID.
+    var _named = gm48_test_client_with_catalog(_modules);
+    gm48_test_sign_in(_named);
+    gm48_test_reply(_named, 200, { data: [] });
+    _named.achievements.award("night  owl");
+    gm48_check(string_pos("game-achievements/bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeeee/award", gm48_test_last_sent().url) > 0, "a signed-in award by name goes to the UUID");
+    gm48_test_reply(_named, 201, { message: "ok" });
+    _named.leaderboards.submit("fastest  RUN", 5);
+    gm48_check(string_pos("leaderboards/3/scores", gm48_test_last_sent().url) > 0, "a signed-in score by name goes to the board's ID");
+    _named.dispose();
+
+    // A leaderboard asked for by name before the catalog waits, briefly.
+    var _wait = gm48_test_client(_modules);
+    _wait.ui._now = function() { return global.gm48_fake_time; };
+    _wait.start();
+    _wait.ui.show_leaderboard("Fastest run");
+    gm48_check(_wait.ui.panel == "none", "a board by name waits for the catalog");
+    gm48_test_reply(_wait, 200, gm48_test_catalog_reply());
+    gm48_check(_wait.ui.panel == "leaderboard" && _wait.ui.board_id == 3, "it opens when the catalog arrives within 5 s");
+    _wait.dispose();
+
+    _wait = gm48_test_client(_modules);
+    _wait.ui._now = function() { return global.gm48_fake_time; };
+    _wait.start();
+    _wait.ui.show_leaderboard("Fastest run");
+    global.gm48_fake_time += 5001;
+    gm48_test_reply(_wait, 200, gm48_test_catalog_reply());
+    gm48_check(_wait.ui.panel == "none", "it does not open after 5 s");
+    _wait.dispose();
+
+    _wait = gm48_test_client(_modules);
+    _wait.ui._now = function() { return global.gm48_fake_time; };
+    _wait.start();
+    _wait.ui.show_leaderboard("Nowhere");
+    _wait.ui.show_leaderboard("Fastest run");
+    gm48_test_reply(_wait, 200, gm48_test_catalog_reply());
+    gm48_check(_wait.ui.panel == "leaderboard" && _wait.ui.board_id == 3 && array_length(_wait.problems) == 0, "a newer call replaces the waiting one");
+    _wait.dispose();
+
+    _wait = gm48_test_client(_modules);
+    _wait.ui._now = function() { return global.gm48_fake_time; };
+    _wait.start();
+    _wait.ui.show_leaderboard("Fastest run");
+    _wait.ui.open_sign_in();
+    _wait.ui.close();
+    gm48_test_reply(_wait, 200, gm48_test_catalog_reply());
+    gm48_check(_wait.ui.panel == "none", "opening another panel clears the waiting board");
+    _wait.dispose();
 }
