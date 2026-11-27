@@ -69,13 +69,22 @@ function gm48_now() {
 }
 
 /// A score as a number, for comparing held scores: numbers as they are, and times such
-/// as "01:23", "1:02:03" or "00:59.250" as seconds. Anything else is undefined.
+/// as "01:23", "1:02:03" or "00:59.250" as seconds. A plain number may start with + or -.
+/// Anything else is undefined.
 /// @param {Real|String} _value
 /// @return {Real|Undefined}
 function gm48_score_number(_value) {
     if (is_real(_value) || is_int64(_value)) return real(_value);
     if (!is_string(_value)) return undefined;
-    var _parts = string_split(string_trim(_value), ":");
+    var _text = string_trim(_value);
+    // A plain number may carry one sign, as gm48.net accepts; a time may not.
+    var _sign = 1;
+    var _first = string_char_at(_text, 1);
+    if ((_first == "-" || _first == "+") && string_pos(":", _text) == 0) {
+        _sign = _first == "-" ? -1 : 1;
+        _text = string_delete(_text, 1, 1);
+    }
+    var _parts = string_split(_text, ":");
     var _count = array_length(_parts);
     if (_count < 1 || _count > 3) return undefined;
     var _total = 0;
@@ -85,7 +94,7 @@ function gm48_score_number(_value) {
         if (_i < _count - 1 && string_pos(".", _part) > 0) return undefined;
         _total = _total * 60 + real(_part);
     }
-    return _total;
+    return _sign * _total;
 }
 
 /// Read a field from a struct, or a fallback when it is missing.

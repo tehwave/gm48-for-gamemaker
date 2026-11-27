@@ -13,12 +13,14 @@ function gm48_ui_draw(_ui) {
     var _font = draw_get_font(), _colour = draw_get_colour(), _alpha = draw_get_alpha();
     var _halign = draw_get_halign(), _valign = draw_get_valign();
     var _matrix = matrix_get(matrix_world);
+    var _saved = gm48_ui_draw_begin();
     _ui._hits = [];
 
     // Draw in window pixels: the game's GUI size only stretches its units over the window.
-    var _view = gm48_ui_view(display_get_gui_width(), display_get_gui_height(), application_get_position(), window_get_width(), window_get_height());
+    var _maximised = variable_struct_exists(_ui.config, "gui_maximised") ? _ui.config.gui_maximised : undefined;
+    var _view = gm48_ui_view(display_get_gui_width(), display_get_gui_height(), application_get_position(), window_get_width(), window_get_height(), _maximised);
     _ui._view = _view;
-    matrix_set(matrix_world, matrix_build(_view.tx * _view.k, _view.ty * _view.k, 0, 0, 0, 0, _view.k, _view.k, 1));
+    matrix_set(matrix_world, matrix_build(_view.tx * _view.kx, _view.ty * _view.ky, 0, 0, 0, 0, _view.kx, _view.ky, 1));
 
     var _user_scale = variable_struct_exists(_ui.config, "scale") ? _ui.config.scale : 1;
     var _layout = gm48_ui_layout(_view.w, _view.h, _ui.config.toast_corner, _user_scale);
@@ -53,6 +55,7 @@ function gm48_ui_draw(_ui) {
     draw_set_alpha(_alpha);
     draw_set_halign(_halign);
     draw_set_valign(_valign);
+    gm48_ui_draw_end(_saved);
 }
 
 /// A rectangle scaled around its centre.
@@ -404,4 +407,23 @@ function gm48_ui_draw_leaderboard(_ui, _rect, _s) {
     var _rx = _x + _w;
     _rx -= gm48_ui_draw_prompt(_ui, "back", _ui.config.prompts.menu, _rx, _fy, fa_right, _s) + 28 * _s;
     gm48_ui_draw_prompt(_ui, "confirm", _ui.config.prompts.play_again, _rx, _fy, fa_right, _s);
+}
+
+/// Start drawing the screens with plain settings, whatever the game left set: no shader
+/// (the SDF text needs GameMaker's own) and normal blending. Returns what to give
+/// gm48_ui_draw_end to put the game's settings back.
+/// @return {Real} the game's shader, or -1
+function gm48_ui_draw_begin() {
+    var _shader = shader_current();
+    gpu_push_state();
+    shader_reset();
+    gpu_set_blendmode(bm_normal);
+    return _shader;
+}
+
+/// Put back the shader and GPU settings gm48_ui_draw_begin found.
+/// @param {Real} _shader what gm48_ui_draw_begin returned
+function gm48_ui_draw_end(_shader) {
+    gpu_pop_state();
+    if (_shader != -1) shader_set(_shader);
 }

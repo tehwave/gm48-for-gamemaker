@@ -154,6 +154,14 @@ function gm48_ui_key_label(_ui, _action) {
     return "";
 }
 
+/// The sign-in key gm48_config starts with: F1, or F2 in browser builds, where F1 opens the
+/// browser's help page instead of reaching the game.
+/// @param {Real} [_os_browser] os_browser
+/// @return {Real} a virtual key
+function gm48_ui_default_sign_in_key(_os_browser = os_browser) {
+    return _os_browser == browser_not_a_browser ? vk_f1 : vk_f2;
+}
+
 /// A sign-in code in capitals, grouped in fours: "BCDF-GHJK".
 /// @param {String} _code
 function gm48_ui_format_code(_code) {

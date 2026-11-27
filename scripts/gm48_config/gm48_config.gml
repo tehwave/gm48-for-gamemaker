@@ -20,8 +20,9 @@ function gm48_config() {
         // Set enabled to false to draw your own (copy gm48_ui_draw to start).
         ui: {
             enabled: true,
-            sign_in_key: vk_f1,            // opens sign-in from a toast's "Sign in" strip
+            sign_in_key: gm48_ui_default_sign_in_key(), // F1, or F2 in browsers (where F1 opens help); opens sign-in from a toast's "Sign in" strip
             toast_corner: "top_right",     // or "top_left", "bottom_right", "bottom_left"
+            gui_maximised: undefined,      // true if your game calls display_set_gui_maximise(), false if not; undefined guesses
             scale: 1,                      // 1.25 makes the screens a quarter bigger, for players who want larger text
             reduced_motion: false,         // fades only; tie it to your own accessibility setting
             leaderboard_heading: "Leaderboards",                  // the leaderboard screen's heading

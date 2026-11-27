@@ -49,6 +49,17 @@ function gm48_test_polish() {
     gm48_check(!_toast.strip && _toast.duration == 4000 && _toast.description == "Drift across the first valley" && !_client.ui._strip_shown, "no strip while a saved sign-in restores");
     _client.dispose();
 
+    // After a sign-in ends (signed out, or cancelled), the next signed-out award gets the strip again.
+    _client = gm48_test_ui_client();
+    _client.achievements.award(_uuid);
+    _client.ui.step();
+    gm48_check(_client.ui.toasts[0].strip, "the first signed-out award gets the strip");
+    _client.sign_out();
+    _client.achievements.award("bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeeee");
+    _client.ui.step();
+    gm48_check(_client.ui.toasts[1].strip, "after a session ends the strip shows again");
+    _client.dispose();
+
     // Reduced motion shows a new best's final value at once.
     _client = gm48_test_ui_client();
     var _ui = _client.ui;
@@ -74,6 +85,9 @@ function gm48_test_polish() {
 
     // Odd score text is not a number.
     gm48_check(is_undefined(gm48_score_number(".")) && is_undefined(gm48_score_number(":")) && is_undefined(gm48_score_number("1:")) && gm48_score_number("5.5") == 5.5 && gm48_score_number("01:02.5") == 62.5, "score text with no digits is not a number");
+    // Like gm48.net, a plain number may carry a sign; a time may not.
+    gm48_check(gm48_score_number("-5") == -5 && gm48_score_number("+5") == 5 && gm48_score_number("-2.5") == -2.5, "a signed number is a number");
+    gm48_check(is_undefined(gm48_score_number("-")) && is_undefined(gm48_score_number("--5")) && is_undefined(gm48_score_number("5-")) && is_undefined(gm48_score_number("-1:30")), "a lone sign, two signs or a signed time is not a number");
 
     // Text styles scale one SDF font exactly: no fonts are made at runtime.
     gm48_ui_font("body", 1);

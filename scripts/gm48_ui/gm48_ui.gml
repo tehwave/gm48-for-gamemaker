@@ -27,12 +27,13 @@ function GM48UI(_core) constructor {
     _panel_born = 0;
     _approved_at = -1;
     _strip_shown = false;   // only the first signed-out award in a session gets the strip
+    _strip_session = -1;    // the client's session_generation when the strip was shown
     _gap_until = 0;
     _return_board = -1;     // reopen this board after signing in from it
     _page_born = 0;
     _page_direction = 0;
     _hits = [];             // clickable prompts from the last Draw GUI, in window pixels: [{ action, x, y, w, h }]
-    _view = { w: 1280, h: 720, k: 1, tx: 0, ty: 0 }; // how the game's GUI maps onto the window, from the last draw
+    _view = { w: 1280, h: 720, kx: 1, ky: 1, tx: 0, ty: 0 }; // how the game's GUI maps onto the window, from the last draw
     _steps = 0;             // counts Steps, so the Step a panel closes still keeps the input
     _closed_step = -1;
 
@@ -100,7 +101,7 @@ function GM48UI(_core) constructor {
     /// The mouse in the window pixels the screens are drawn in.
     /// @return {Array<Real>} [x, y]
     static pointer = function() {
-        return [_input.mouse_x() / _view.k - _view.tx, _input.mouse_y() / _view.k - _view.ty];
+        return [_input.mouse_x() / _view.kx - _view.tx, _input.mouse_y() / _view.ky - _view.ty];
     };
 
     /// True while a panel is open: skip your own input so a key isn't used twice.
@@ -179,11 +180,14 @@ function GM48UI(_core) constructor {
             var _fields = { uuid: _event.uuid, title: _achievement.name, description: _achievement.description, icon_url: _achievement.icon_url, strip: false };
             // A saved sign-in that is still restoring sends the award by itself: no strip.
             if (_event.held && _client.phase == "signed_out") {
+                // A sign-in that ended since (signed out or cancelled) starts a new session.
+                if (_strip_shown && _strip_session != _client.session_generation) _strip_shown = false;
                 if (_strip_shown) {
                     _fields.description = "Sign in to keep it";
                 } else {
                     _fields.strip = true;
                     _strip_shown = true;
+                    _strip_session = _client.session_generation;
                 }
             }
             _toast(_fields);

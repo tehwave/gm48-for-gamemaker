@@ -201,17 +201,26 @@ function gm48_test_ui() {
 
     // The view: how the game's GUI maps onto the window.
     var _view = gm48_ui_view(480, 270, [0, 0, 1280, 720], 1280, 720);
-    gm48_check(_view.w == 1280 && _view.h == 720 && abs(_view.k - 0.375) < 0.0001 && _view.tx == 0 && _view.ty == 0, "a 480x270 GUI on a 1280x720 window draws in 1280x720 window pixels");
+    gm48_check(_view.w == 1280 && _view.h == 720 && abs(_view.kx - 0.375) < 0.0001 && abs(_view.ky - 0.375) < 0.0001 && _view.tx == 0 && _view.ty == 0, "a 480x270 GUI on a 1280x720 window draws in 1280x720 window pixels");
     _view = gm48_ui_view(480, 270, [0, 68.75, 1000, 631.25], 1000, 700);
-    gm48_check(_view.w == 1000 && abs(_view.k - 0.48) < 0.0001 && abs(_view.ty - 0.25) < 0.0001, "a letterboxed window snaps the canvas to a whole pixel");
+    gm48_check(_view.w == 1000 && abs(_view.kx - 0.48) < 0.0001 && abs(_view.ty - 0.25) < 0.0001, "a letterboxed window snaps the canvas to a whole pixel");
     _view = gm48_ui_view(1000, 700, [0, 68.75, 1000, 631.25], 1000, 700);
-    gm48_check(_view.w == 1000 && _view.h == 562.5 && _view.k == 1 && _view.tx == 0 && _view.ty == 69, "with a maximised GUI the screens still stay inside the game's area");
+    gm48_check(_view.w == 1000 && _view.h == 562.5 && _view.kx == 1 && _view.ky == 1 && _view.tx == 0 && _view.ty == 69, "with a maximised GUI the screens still stay inside the game's area");
     _view = gm48_ui_view(500, 350, [0, 68.75, 1000, 631.25], 1000, 700);
-    gm48_check(abs(_view.k - 0.5) < 0.0001 && _view.ty == 69, "a maximised GUI at half scale maps half a unit per pixel");
+    gm48_check(abs(_view.kx - 0.5) < 0.0001 && abs(_view.ky - 0.5) < 0.0001 && _view.ty == 69, "a maximised GUI at half scale maps half a unit per pixel");
     _view = gm48_ui_view(1280, 720, [0, 0, 1636, 1227], 1636, 1218);
     gm48_check(_view.w == 1636 && _view.h == 1218 && _view.ty == 0, "a game area reported larger than the window is clipped to the window");
     _view = gm48_ui_view(1920, 1080, [0, 0, 1280, 720], 1280, 720);
-    gm48_check(abs(_view.k - 1.5) < 0.0001, "a GUI bigger than the window scales down");
+    gm48_check(abs(_view.kx - 1.5) < 0.0001, "a GUI bigger than the window scales down");
+    // A GUI shaped unlike the game's area is stretched by a different amount on each axis.
+    _view = gm48_ui_view(640, 480, [0, 0, 1280, 720], 1280, 720);
+    gm48_check(abs(_view.kx - 0.5) < 0.0001 && abs(_view.ky - 480 / 720) < 0.0001, "a 4:3 GUI on a 16:9 window maps each axis on its own");
+    // A GUI sized like the window on purpose, while the game area is letterboxed, is not
+    // maximised when the game says so: it starts at the game area's corner.
+    _view = gm48_ui_view(1600, 1000, [0, 50, 1600, 950], 1600, 1000, false);
+    gm48_check(_view.ty == 0 && abs(_view.ky - 1000 / 900) < 0.0001, "gui_maximised false measures from the game's area");
+    _view = gm48_ui_view(1600, 1000, [0, 50, 1600, 950], 1600, 1000, true);
+    gm48_check(_view.ty == 50 && _view.ky == 1, "gui_maximised true measures from the window's corner");
 
     // The pointer follows the view.
     _client = gm48_test_ui_client();
@@ -223,6 +232,10 @@ function gm48_test_ui() {
     _client.ui._input.mouse = [100, 169];
     _pointer = _client.ui.pointer();
     gm48_check(abs(_pointer[0] - 100) < 0.001 && abs(_pointer[1] - 100) < 0.001, "with a maximised GUI the mouse is measured from the game's area");
+    _client.ui._view = gm48_ui_view(640, 480, [0, 0, 1280, 720], 1280, 720);
+    _client.ui._input.mouse = [320, 240];
+    _pointer = _client.ui.pointer();
+    gm48_check(abs(_pointer[0] - 640) < 0.001 && abs(_pointer[1] - 360) < 0.001, "with a 4:3 GUI on a 16:9 window the mouse lands where it points");
     _client.dispose();
 
     // Layout: one scale from the shortest side, panels fitted inside the safe margin.
@@ -334,5 +347,20 @@ function gm48_test_ui_draw() {
     _ui.device = "gamepad";
     gm48_check(gm48_ui_key_label(_ui, "confirm") == "A" && gm48_ui_key_label(_ui, "back") == "B" && gm48_ui_key_label(_ui, "sign_in") == "View" && gm48_ui_key_label(_ui, "page_prev") == "LB", "gamepad buttons");
     gm48_check(gm48_ui_format_code("bcdfghjk") == "BCDF-GHJK", "the code is grouped in fours");
+
+    // In browsers F1 opens the browser's help, so the sign-in key is F2 there.
+    gm48_check(gm48_ui_default_sign_in_key(browser_not_a_browser) == vk_f1 && gm48_ui_default_sign_in_key(browser_chrome) == vk_f2, "the sign-in key is F1 on desktop, F2 in browsers");
+    _ui.device = "keyboard";
+    _ui.config.sign_in_key = vk_f2;
+    gm48_check(gm48_ui_key_label(_ui, "sign_in") == "F2", "the F2 key cap");
+
+    // The screens draw with plain blending and no shader, whatever the game left set, and put
+    // the game's settings back afterwards.
+    gpu_set_blendmode(bm_add);
+    var _saved = gm48_ui_draw_begin();
+    gm48_check(gpu_get_blendmode() == bm_normal && shader_current() == -1, "the screens draw with normal blending and no shader");
+    gm48_ui_draw_end(_saved);
+    gm48_check(gpu_get_blendmode() == bm_add, "the game's blend mode is put back");
+    gpu_set_blendmode(bm_normal);
     _client.dispose();
 }

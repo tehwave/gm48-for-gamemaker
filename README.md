@@ -69,7 +69,7 @@ It is safe to call every Step while the condition is true: it sends once. A pop-
 
 ![An achievement pop-up in the top-right corner](docs/screenshots/04-toast.png)
 
-When the player isn't signed in yet, the achievement is kept and the first pop-up offers to sign in with F1. Once they sign in, it is sent to gm48.net.
+When the player isn't signed in yet, the achievement is kept and the first pop-up offers to sign in with F1 (F2 in browser builds, where F1 opens the browser's help). Once they sign in, it is sent to gm48.net.
 
 ![The same pop-up with a strip under it: Sign in to gm48 to keep it, and an F1 Sign in button](docs/screenshots/05-toast-sign-in.png)
 

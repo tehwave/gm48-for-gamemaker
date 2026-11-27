@@ -9,11 +9,13 @@
 /// @param {Array<Real>} _app application_get_position(): [x1, y1, x2, y2] in window pixels
 /// @param {Real} _win_w window_get_width()
 /// @param {Real} _win_h window_get_height()
-/// @return {Struct} { w, h, k, tx, ty }: the canvas (the game's area, inside any letterbox
-///   bars) in window pixels, GUI units per window pixel, and the offset in window pixels from
-///   the GUI's origin to the canvas, rounded so text lands on whole pixels. A point p on the
-///   canvas is drawn at GUI (p + t) * k.
-function gm48_ui_view(_gui_w, _gui_h, _app, _win_w, _win_h) {
+/// @param {Bool|Undefined} [_maximised_setting] gm48_config().ui.gui_maximised: true when the
+///   game calls display_set_gui_maximise(), false when it doesn't, undefined to guess.
+/// @return {Struct} { w, h, kx, ky, tx, ty }: the canvas (the game's area, inside any letterbox
+///   bars) in window pixels, GUI units per window pixel on each axis, and the offset in window
+///   pixels from the GUI's origin to the canvas, rounded so text lands on whole pixels. A point
+///   p on the canvas is drawn at GUI ((px + tx) * kx, (py + ty) * ky).
+function gm48_ui_view(_gui_w, _gui_h, _app, _win_w, _win_h, _maximised_setting = undefined) {
     var _app_w = max(1, _app[2] - _app[0]), _app_h = max(1, _app[3] - _app[1]);
     // The part of the game's area inside the window: browser builds can report an area larger
     // than the canvas, and the screens must never be centred on space nobody can see.
@@ -23,11 +25,18 @@ function gm48_ui_view(_gui_w, _gui_h, _app, _win_w, _win_h) {
     // (which GameMaker does not always clear). Where the GUI starts depends on its mode:
     // display_set_gui_maximise() starts it at the window's corner and shapes it like the
     // window; otherwise it starts at the game area's corner and is stretched over it.
-    var _gui_aspect = _gui_w / max(1, _gui_h);
-    var _maximised = abs(_gui_aspect - _win_w / max(1, _win_h)) < 0.01 && abs(_gui_aspect - _app_w / _app_h) >= 0.01;
+    // GameMaker has no way to ask which, so unless the game says, a GUI shaped like the window
+    // but not like the game's area is taken as maximised.
+    var _maximised = _maximised_setting;
+    if (!is_bool(_maximised)) {
+        var _gui_aspect = _gui_w / max(1, _gui_h);
+        _maximised = abs(_gui_aspect - _win_w / max(1, _win_h)) < 0.01 && abs(_gui_aspect - _app_w / _app_h) >= 0.01;
+    }
     var _origin_x = _maximised ? 0 : _app[0], _origin_y = _maximised ? 0 : _app[1];
-    var _k = _maximised ? _gui_w / max(1, _win_w) : _gui_w / _app_w;
-    return { w: max(1, _x2 - _x1), h: max(1, _y2 - _y1), k: _k, tx: round(_x1) - _origin_x, ty: round(_y1) - _origin_y };
+    // Each axis on its own: a GUI shaped unlike the area it covers is stretched unevenly.
+    var _kx = _maximised ? _gui_w / max(1, _win_w) : _gui_w / _app_w;
+    var _ky = _maximised ? _gui_h / max(1, _win_h) : _gui_h / _app_h;
+    return { w: max(1, _x2 - _x1), h: max(1, _y2 - _y1), kx: _kx, ky: _ky, tx: round(_x1) - _origin_x, ty: round(_y1) - _origin_y };
 }
 
 /// Where the package's screens sit on a canvas of window pixels, and how big they are.
