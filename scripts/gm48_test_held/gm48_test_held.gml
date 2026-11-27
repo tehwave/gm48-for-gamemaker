@@ -14,7 +14,9 @@ function gm48_test_held() {
 
     _client = gm48_test_client_with_catalog(_modules);
     var _events = [];
-    _client.on_event = method({ events: _events }, function(_event) { array_push(events, _event); });
+    var _hear = method({ events: _events }, function(_event) { array_push(events, _event); });
+    _client.on(GM48_EVENT_EARNED, _hear);
+    _client.on(GM48_EVENT_SCORED, _hear);
     var _count = array_length(global.gm48_sent);
 
     gm48_check(_client.achievements.award(_first), "a signed-out award returns true");
@@ -22,7 +24,7 @@ function gm48_test_held() {
     gm48_check(array_length(_client.achievements.held()) == 1 && _client.achievements.held()[0] == _first, "the award is held once");
     gm48_check(!_client.achievements.award(_unknown) && array_length(_client.achievements.held()) == 1, "an unknown UUID is not held");
     gm48_check(array_length(global.gm48_sent) == _count, "nothing is sent while signed out");
-    gm48_check(array_length(_events) == 1 && _events[0].type == "earned" && _events[0].uuid == _first && _events[0].held, "on_event reports the held award once");
+    gm48_check(array_length(_events) == 1 && _events[0].type == "earned" && _events[0].uuid == _first && _events[0].held, "the earned event reports the held award once");
 
     // Lower is better on board 3: the best held time is kept.
     gm48_check(_client.leaderboards.submit(3, "01:23"), "a signed-out score returns true");
@@ -31,7 +33,7 @@ function gm48_test_held() {
     var _held = _client.leaderboards.held();
     gm48_check(array_length(_held) == 1 && _held[0].value == "00:59" && _held[0].meta.lap == 2, "only the best held time is kept (got " + string(_held) + ")");
     gm48_check(!_client.leaderboards.submit(99, 5), "a board that isn't in the catalog is not held");
-    gm48_check(_events[1].type == "scored" && _events[1].id == 3 && _events[1].held, "on_event reports held scores");
+    gm48_check(_events[1].type == "scored" && _events[1].id == 3 && _events[1].held, "the scored event reports held scores");
 
     // Signing in sends the player's achievements check, then the held award, then the held score.
     _count = array_length(global.gm48_sent);

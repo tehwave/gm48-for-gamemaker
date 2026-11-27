@@ -95,7 +95,7 @@ function gm48_test_ui() {
 
     // The approved panel closes itself after 1500 ms.
     var _closed = [];
-    _ui.on_close = method({ closed: _closed }, function(_info) { array_push(closed, _info); });
+    _client.on(GM48_EVENT_CLOSED, method({ closed: _closed }, function(_info) { array_push(closed, _info); }));
     gm48_check(_ui.panel == "sign_in", "the approved panel stays a moment");
     gm48_test_ui_wait(_client, 1499);
     gm48_check(_ui.panel == "sign_in", "still open just before 1500 ms");
@@ -147,7 +147,7 @@ function gm48_test_ui() {
 
     // Enter and Esc close the board with the player's choice.
     gm48_test_ui_press(_client, "confirm");
-    gm48_check(_ui.panel == "none" && _closed[array_length(_closed) - 1].choice == "play_again", "on_close reports play_again");
+    gm48_check(_ui.panel == "none" && _closed[array_length(_closed) - 1].choice == "play_again", "the closed event reports play_again");
     _ui.show_leaderboard(3);
     _client._active = undefined;
     _client._queue = [];
@@ -269,7 +269,7 @@ function gm48_test_ui_review() {
     var _client = gm48_test_ui_client();
     var _ui = _client.ui;
     var _closed = [];
-    _ui.on_close = method({ closed: _closed }, function(_info) { array_push(closed, _info); });
+    _client.on(GM48_EVENT_CLOSED, method({ closed: _closed }, function(_info) { array_push(closed, _info); }));
 
     // The key that closes a panel is not handed to the game in the same Step.
     _ui.show_leaderboard(3);

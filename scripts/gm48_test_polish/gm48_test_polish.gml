@@ -27,7 +27,7 @@ function gm48_test_polish() {
     // A held award whose first send fails still counts as held when retry() lands it.
     _client = gm48_test_client_with_catalog(_modules);
     var _events = [];
-    _client.on_event = method({ events: _events }, function(_event) { array_push(events, _event); });
+    _client.on(GM48_EVENT_EARNED, method({ events: _events }, function(_event) { array_push(events, _event); }));
     _client.achievements.award(_uuid);
     gm48_test_sign_in(_client);
     gm48_test_reply(_client, 200, { data: [] });

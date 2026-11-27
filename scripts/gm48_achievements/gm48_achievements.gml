@@ -74,7 +74,7 @@ function GM48Achievements(_core) constructor {
             if (find(_uuid) < 0) return false;
             if (!array_contains(_held, _uuid)) {
                 array_push(_held, _uuid);
-                _client._emit({ type: "earned", uuid: _uuid, held: true, from_hold: false });
+                _client._emit({ type: GM48_EVENT_EARNED, uuid: _uuid, name: items[find(_uuid)].name, held: true, from_hold: false });
             }
             return true;
         }
@@ -150,7 +150,7 @@ function GM48Achievements(_core) constructor {
             }
             _clear_failed(_uuid);
             // 409 means the player already had it: nothing new to show.
-            if (_status != 409) _client._emit({ type: "earned", uuid: _uuid, held: false, from_hold: _was_held });
+            if (_status != 409) _client._emit({ type: GM48_EVENT_EARNED, uuid: _uuid, name: _item >= 0 ? items[_item].name : "", held: false, from_hold: _was_held });
             return;
         }
         var _reason = "Could not reach gm48.net. Retry when you're ready.";

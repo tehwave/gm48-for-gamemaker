@@ -7,8 +7,8 @@
 ///   global.gm48.ui.show_leaderboard(3);       // at game over
 ///   if (global.gm48.ui.wants_input()) exit;   // in your own input code
 ///
-/// Set global.gm48.ui.on_close to a function to hear which prompt closed a panel:
-/// { panel: "sign_in" or "leaderboard", choice: "back", "signed_in", "play_again" or "menu" }.
+/// Hear panels with global.gm48.on(GM48_EVENT_OPENED, fn) and on(GM48_EVENT_CLOSED, fn):
+/// { panel: "sign_in" or "leaderboard" } and { panel, choice: "back", "signed_in", "play_again" or "menu" }.
 /// To draw your own screens instead, set ui.enabled to false and copy gm48_ui_draw.
 ///
 /// @param {Struct.GM48} _core
@@ -20,7 +20,6 @@ function GM48UI(_core) constructor {
     toasts = [];          // [{ uuid, title, description, icon_url, strip, duration, born, state }]
     device = "keyboard";  // "keyboard", "gamepad" or "mouse": the prompts follow the last one used
     best_flash = undefined; // { id, from, to, born } while a new best counts up
-    on_close = undefined;
     icons = {};           // achievement icon sprites by URL; -1 when one could not load
 
     // Internal state.
@@ -81,7 +80,7 @@ function GM48UI(_core) constructor {
     };
 
     /// Close whatever panel is open.
-    /// @param {String} [_choice] passed on to on_close
+    /// @param {String} [_choice] reported in the closed event
     static close = function(_choice = "back") {
         if (panel == "none") return;
         if (panel == "sign_in" && !_client.ready) _client.cancel_sign_in();
@@ -89,7 +88,7 @@ function GM48UI(_core) constructor {
         panel = "none";
         _closed_step = _steps; // the key that closed it must not reach the game this Step
         _sound(config.sound.back);
-        if (is_method(on_close)) on_close({ panel: _closed, choice: _choice });
+        _client._emit({ type: GM48_EVENT_CLOSED, panel: _closed, choice: _choice });
         if (_closed == "sign_in" && _return_board >= 0) {
             // Sign-in opened from the board goes back to it, signed in or not.
             var _board = _return_board;
@@ -171,7 +170,7 @@ function GM48UI(_core) constructor {
 
     #region For the core
 
-    /// The core passes every award and score event here before your on_event.
+    /// The core passes every award and score event here before any listener.
     static _on_event = function(_event) {
         if (_event.type == "earned") {
             if (_event.from_hold) return; // its toast showed when it was held
@@ -218,6 +217,7 @@ function GM48UI(_core) constructor {
     static _open = function(_panel) {
         panel = _panel;
         _panel_born = _now();
+        _client._emit({ type: GM48_EVENT_OPENED, panel: _panel });
     };
 
     static _sound = function(_sound) {

@@ -10,6 +10,24 @@
 
 #macro GM48_VERSION "0.1.0"
 
+// Event types for global.gm48.on(type, fn). Compare event.type with these, never with text.
+#macro GM48_EVENT_EARNED "earned"               // { uuid, name, held }
+#macro GM48_EVENT_SCORED "scored"               // { id, name, value, held }
+#macro GM48_EVENT_FAILED "failed"               // { feature, id, reason }
+#macro GM48_EVENT_SIGNED_IN "signed_in"         // { user }
+#macro GM48_EVENT_SIGNED_OUT "signed_out"       // {}
+#macro GM48_EVENT_CATALOG "catalog"             // { loaded, failed }
+#macro GM48_EVENT_OPENED "opened"               // { panel }
+#macro GM48_EVENT_CLOSED "closed"               // { panel, choice }
+#macro GM48_EVENT_MATCH_JOINED "match_joined"   // { match }
+#macro GM48_EVENT_PLAYER_JOINED "player_joined" // { player }
+#macro GM48_EVENT_PLAYER_LEFT "player_left"     // { player, reason }
+#macro GM48_EVENT_MATCH_STARTED "match_started" // { match }
+#macro GM48_EVENT_MATCH_ENDED "match_ended"     // { reason, message }
+#macro GM48_EVENT_MESSAGE "message"             // { from, player, data }
+#macro GM48_EVENT_BYTES "bytes"                 // { from, player, buffer, size }
+#macro GM48_EVENT_MATCHES "matches"             // { matches }
+
 /// @param {Struct} _config The struct from gm48_config().
 function GM48(_config) constructor {
     config = _config;
@@ -27,9 +45,9 @@ function GM48(_config) constructor {
     // achievements: [{ uuid, name, description, icon_url }], leaderboards: [{ id, name, descending }].
     catalog = { loaded: false, failed: false, name: "", achievements: [], leaderboards: [] };
 
-    // Called with { type: "earned", uuid, held, from_hold } and { type: "scored", id, value,
-    // held, from_hold } when an award or score is confirmed or held. The screens use it.
-    on_event = undefined;
+    // Listeners added with on(): [{ handle, type, fn }].
+    _listeners = [];
+    _next_handle = 1;
 
     // Modules, each undefined unless turned on in gm48_config().modules.
     leaderboards = undefined;
@@ -162,6 +180,7 @@ function GM48(_config) constructor {
         message = "Signed out.";
         last_error = "";
         if (_was_ready) _each_module("_on_signed_out");
+        if (_was_ready) _emit({ type: GM48_EVENT_SIGNED_OUT });
     };
 
     /// Try again after a failure: resumes a saved session or starts sign-in.
@@ -410,6 +429,7 @@ function GM48(_config) constructor {
         // Held progress goes after the modules' own loads: awards first, then scores.
         if (is_struct(achievements)) achievements._send_held();
         if (is_struct(leaderboards)) leaderboards._send_held();
+        _emit({ type: GM48_EVENT_SIGNED_IN, user: user });
     };
 
     static _received_refresh = function(_status, _data) {
@@ -462,6 +482,7 @@ function GM48(_config) constructor {
         if (_status != 200 || !is_struct(_game)) {
             catalog.failed = true;
             last_error = "Could not load this game from gm48.net.";
+            _emit({ type: GM48_EVENT_CATALOG, loaded: false, failed: true });
             return;
         }
         var _achievements = [], _leaderboards = [];
@@ -486,6 +507,7 @@ function GM48(_config) constructor {
         }
         catalog = { loaded: true, failed: false, name: string(gm48_field(_game, "name", "")), achievements: _achievements, leaderboards: _leaderboards };
         if (is_struct(achievements)) achievements._on_catalog();
+        _emit({ type: GM48_EVENT_CATALOG, loaded: true, failed: false });
     };
 
     /// The large icon (sharp at toast size), or the small one when there is no large one.
@@ -494,9 +516,38 @@ function GM48(_config) constructor {
         return _large != "" ? _large : string(gm48_field(_icons, "small", ""));
     };
 
+    /// Hear an event: on(GM48_EVENT_EARNED, function(_event) { ... }). Several listeners can
+    /// hear the same type; they run in the order they were added.
+    /// @param {String} _type One of the GM48_EVENT_ macros.
+    /// @param {Function} _fn Called with the event struct, which has a type and the fields of that event.
+    /// @return {Real} A handle for off().
+    static on = function(_type, _fn) {
+        var _handle = _next_handle++;
+        array_push(_listeners, { handle: _handle, type: _type, fn: _fn });
+        return _handle;
+    };
+
+    /// Stop hearing an event.
+    /// @param {Real} _handle What on() returned.
+    /// @return {Bool} True when a listener was removed.
+    static off = function(_handle) {
+        for (var _i = 0; _i < array_length(_listeners); ++_i) {
+            if (_listeners[_i].handle == _handle) {
+                array_delete(_listeners, _i, 1);
+                return true;
+            }
+        }
+        return false;
+    };
+
     static _emit = function(_event) {
         if (is_struct(ui)) ui._on_event(_event);
-        if (is_method(on_event)) on_event(_event);
+        // A copy, so a listener can call off() while the event is being delivered.
+        var _heard = array_create(array_length(_listeners));
+        array_copy(_heard, 0, _listeners, 0, array_length(_listeners));
+        for (var _i = 0; _i < array_length(_heard); ++_i) {
+            if (_heard[_i].type == _event.type) _heard[_i].fn(_event);
+        }
     };
 
     static _store_tokens = function(_data) {

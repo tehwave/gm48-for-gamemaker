@@ -134,7 +134,7 @@ function GM48Leaderboards(_core) constructor {
             // Text that isn't a number or a time can't be compared: the latest is kept.
             var _better = is_undefined(_new) || is_undefined(_old) || (_board.descending ? _new > _old : _new < _old);
             if (_better) _held[_i] = { id: _id, value: _value, meta: _meta };
-            _client._emit({ type: "scored", id: _id, value: _value, held: true, from_hold: false });
+            _client._emit({ type: GM48_EVENT_SCORED, id: _id, name: _board.name, value: _value, held: true, from_hold: false });
             return true;
         }
         array_push(_held, { id: _id, value: _value, meta: _meta });
@@ -157,7 +157,10 @@ function GM48Leaderboards(_core) constructor {
         _board.sending = false;
         if (_status == 200) {
             _board.failed = false;
-            if (is_struct(gm48_field(_data, "data"))) _client._emit({ type: "scored", id: _id, value: _value, held: false, from_hold: _was_held });
+            if (is_struct(gm48_field(_data, "data"))) {
+                var _entry = _client.find_leaderboard(_id);
+                _client._emit({ type: GM48_EVENT_SCORED, id: _id, name: is_struct(_entry) ? _entry.name : "", value: _value, held: false, from_hold: _was_held });
+            }
             // A kept better score answers 200 with no data and a message: show the player's best.
             _board.note = is_struct(gm48_field(_data, "data")) ? "" : string(gm48_field(_data, "message", ""));
             load_page(_id, "me");

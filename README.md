@@ -90,15 +90,17 @@ Signed out, the board still shows, and the player's score waits until they sign 
 
 ![A signed-out leaderboard with a bar: You scored 12400. Sign in to gm48 to put it on this board.](docs/screenshots/08-leaderboard-signed-out.png)
 
-To hear which prompt closed a screen, set `on_close`:
+To hear which prompt closed a screen, listen for the closed event:
 
 ```gml
-global.gm48.ui.on_close = function(_info) {
-    // _info.panel is "sign_in" or "leaderboard"; _info.choice is "play_again", "menu", "back" or "signed_in"
-    if (_info.panel == "leaderboard" && _info.choice == "play_again") room_restart();
-    if (_info.panel == "leaderboard" && _info.choice == "menu") room_goto(rm_menu);
-};
+global.gm48.on(GM48_EVENT_CLOSED, function(_event) {
+    // _event.panel is "sign_in" or "leaderboard"; _event.choice is "play_again", "menu", "back" or "signed_in"
+    if (_event.panel == "leaderboard" && _event.choice == "play_again") room_restart();
+    if (_event.panel == "leaderboard" && _event.choice == "menu") room_goto(rm_menu);
+});
 ```
+
+`on` returns a handle, and `global.gm48.off(handle)` stops listening. A listener from an object should be removed in that object's Clean Up event.
 
 Scores can be numbers or times like `"01:23"`, and you can pass a struct as a third argument to save with the score.
 
@@ -113,7 +115,7 @@ To draw everything yourself, set `ui.enabled` to `false`, copy `gm48_ui_draw` an
 - `global.gm48.leaderboards.board(id)`: `rows`, `page`, `pages`, `rank`, `you`, `loading`, `note`.
 - `global.gm48.achievements.items`: every achievement, with `earned`.
 - `global.gm48.catalog`: the game's achievements and leaderboards, loaded at start without a sign-in.
-- `global.gm48.on_event`: a function you set to hear `{ type: "earned" }` and `{ type: "scored" }` as they happen.
+- `global.gm48.on(type, fn)`: hear `GM48_EVENT_EARNED`, `GM48_EVENT_SCORED`, `GM48_EVENT_SIGNED_IN`, `GM48_EVENT_SIGNED_OUT`, `GM48_EVENT_CATALOG`, `GM48_EVENT_OPENED` and `GM48_EVENT_CLOSED` as they happen.
 
 ## Multiplayer
 

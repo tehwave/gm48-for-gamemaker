@@ -22,5 +22,6 @@ show_debug_message(gm48_run_suites([
     gm48_test_relay,
     gm48_test_multiplayer,
     gm48_test_settings,
+    gm48_test_events,
 ]));
 game_end();

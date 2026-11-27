@@ -304,6 +304,12 @@
     },
     {
       "id": {
+        "name": "gm48_test_events",
+        "path": "scripts/gm48_test_events/gm48_test_events.yy"
+      }
+    },
+    {
+      "id": {
         "name": "gm48_test_held",
         "path": "scripts/gm48_test_held/gm48_test_held.yy"
       }

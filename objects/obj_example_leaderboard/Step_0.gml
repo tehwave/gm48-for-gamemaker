@@ -7,7 +7,7 @@ if (!opened && leaderboard_id > 0 && is_struct(_ui) && is_struct(example_module(
     // In your game: submit the run's score, then show the board.
     global.gm48.leaderboards.submit(leaderboard_id, irandom_range(100, 9999), { from: "gm48.net for GameMaker example" });
     _ui.show_leaderboard(leaderboard_id);
-    _ui.on_close = method({ board: leaderboard_id }, function(_info) {
+    listener = global.gm48.on(GM48_EVENT_CLOSED, method({ board: leaderboard_id }, function(_info) {
         if (_info.panel != "leaderboard") return;
         if (_info.choice == "play_again") {
             global.gm48.leaderboards.submit(board, irandom_range(100, 9999), { from: "gm48.net for GameMaker example" });
@@ -15,7 +15,7 @@ if (!opened && leaderboard_id > 0 && is_struct(_ui) && is_struct(example_module(
             return;
         }
         room_goto(rm_start);
-    });
+    }));
 }
 if (is_struct(_ui) && _ui.wants_input()) exit;
 if (keyboard_check_pressed(vk_escape)) room_goto(rm_start);

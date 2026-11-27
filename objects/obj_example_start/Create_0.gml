@@ -3,4 +3,3 @@
 items = ["Leaderboard", "Achievements", "Multiplayer", "account", "Exit"];
 selected = 0;
 help = false;
-if (is_struct(global.gm48.ui)) global.gm48.ui.on_close = undefined;
