@@ -23,7 +23,7 @@ PACKAGE = DIST / 'gm48.yymps'
 EXAMPLE = DIST / 'gm48-for-gamemaker-example.yyz'
 
 PACKAGE_RESOURCES = {
-    'obj_gm48', 'gm48_config', 'gm48_settings', 'gm48_core', 'gm48_util', 'gm48_leaderboards',
+    'obj_gm48', 'gm48_config', 'gm48_settings', 'gm48_api', 'gm48_core', 'gm48_util', 'gm48_leaderboards',
     'gm48_achievements', 'gm48_relay_protocol', 'gm48_relay', 'gm48_multiplayer',
     'gm48_ui', 'gm48_ui_layout', 'gm48_ui_theme', 'gm48_ui_draw', 'fnt_gm48', 'fnt_gm48_body',
 }

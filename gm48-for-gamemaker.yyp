@@ -226,6 +226,12 @@
     },
     {
       "id": {
+        "name": "gm48_api",
+        "path": "scripts/gm48_api/gm48_api.yy"
+      }
+    },
+    {
+      "id": {
         "name": "gm48_config",
         "path": "scripts/gm48_config/gm48_config.yy"
       }
@@ -288,6 +294,12 @@
       "id": {
         "name": "gm48_test_achievements",
         "path": "scripts/gm48_test_achievements/gm48_test_achievements.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_test_api",
+        "path": "scripts/gm48_test_api/gm48_test_api.yy"
       }
     },
     {

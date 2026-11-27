@@ -51,7 +51,7 @@ function GM48UI(_core) constructor {
     /// The text for your menu item: "Sign in to gm48" or "Sign out <name>".
     /// @return {String}
     static account_label = function() {
-        return _client.ready ? "Sign out " + _client.user.name : "Sign in to gm48";
+        return _client.account_label();
     };
 
     /// Call when your menu item is chosen: opens the sign-in panel, or signs the player out.
@@ -75,6 +75,7 @@ function GM48UI(_core) constructor {
     /// Open a leaderboard, on the signed-in player's page (page 1 when signed out). Before the
     /// catalog loads, a name waits and opens once it has.
     /// @param {String|Real} _board The leaderboard's name as on gm48.net, or its ID.
+    /// @return {Bool} False when the name is unknown.
     static show_leaderboard = function(_board) {
         _waiting_board = undefined; // a newer call replaces one that waits
         var _id = _board;
@@ -82,19 +83,20 @@ function GM48UI(_core) constructor {
             var _found = _client.find_leaderboard(_board);
             if (!is_struct(_found)) {
                 _client._unknown_name("gm48_show_leaderboard", "leaderboard", _board);
-                return;
+                return false;
             }
             _id = _found.id;
         } else if (is_string(_board)) {
             if (!gm48_digits(gm48_name_key(_board))) {
                 _waiting_board = { board: _board, at: _now() }; // a name can't be found before the catalog loads
-                return;
+                return true;
             }
             _id = real(gm48_name_key(_board));
         }
         _open("leaderboard");
         board_id = _id;
         if (is_struct(_client.leaderboards)) _client.leaderboards.load_page(_id, _client.ready ? "me" : 1);
+        return true;
     };
 
     /// Close whatever panel is open.
