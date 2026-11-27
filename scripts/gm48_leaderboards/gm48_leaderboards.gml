@@ -138,7 +138,7 @@ function GM48Leaderboards(_core) constructor {
             return true;
         }
         array_push(_held, { id: _id, value: _value, meta: _meta });
-        _client._emit({ type: "scored", id: _id, value: _value, held: true, from_hold: false });
+        _client._emit({ type: GM48_EVENT_SCORED, id: _id, name: _board.name, value: _value, held: true, from_hold: false });
         return true;
     };
 

@@ -20,4 +20,12 @@ function gm48_test_events() {
     gm48_test_reply(_client, 200, gm48_test_catalog_reply());
     gm48_check(array_equals(_kinds, [GM48_EVENT_OPENED, GM48_EVENT_CLOSED, GM48_EVENT_SIGNED_IN, GM48_EVENT_SIGNED_OUT, GM48_EVENT_CATALOG]), "panels, sign-in, sign-out and the catalog are events (got " + string(_kinds) + ")");
     _client.dispose();
+
+    // The first signed-out score on a board is held too, and its event has the board's name.
+    _client = gm48_test_ui_client();
+    var _scores = [];
+    _client.on(GM48_EVENT_SCORED, method({ scores: _scores }, function(_e) { array_push(scores, _e); }));
+    _client.leaderboards.submit(3, "01:23");
+    gm48_check(array_length(_scores) == 1 && _scores[0].type == GM48_EVENT_SCORED && is_string(_scores[0].name) && _scores[0].name != "" && _scores[0].held, "the first held score's event has the board's name");
+    _client.dispose();
 }
