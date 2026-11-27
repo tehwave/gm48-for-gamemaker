@@ -9,6 +9,8 @@
 - Plain `gm48_` functions wrap `global.gm48`. They create `obj_gm48` on first use and turn every misuse into one `[gm48]` sentence.
 - The core gains an event hub, a problem log and a wait for the catalog. The screens gain an on-screen notice for IDE runs and a draw-only switch.
 
+- Multiplayer gets its final shape too: `gm48_` functions, events instead of `poll()`, struct messages behind a one-byte tag the package owns, and a match state a lobby screen can later draw from without any change.
+
 **Tech Stack:** GameMaker LTS 2026, GML. The tests are headless GML suites run by `tools/test.sh`. Packaging is `tools/package.py`.
 
 **Spec:** `docs/superpowers/specs/2026-11-27-developer-experience-design.md`. Read `docs/GOALS.md` too.
@@ -437,10 +439,155 @@ gm48_check(_d.ui.panel == "none", "a custom hit area closes the board");
 - [ ] **Step 4: Run `tools/test.sh` and expect PASS.** Then run `tools/shots.sh` and expect no change in the shots.
 - [ ] **Step 5: Commit** with `feat: ui.draw false keeps the screens' state for custom drawing`.
 
-### Task 9: The examples and the docs follow the goals
+### Task 9: Multiplayer reports through events and holds its state
 
 **Files:**
-- Modify: every `objects/obj_example_*` event that calls `global.gm48.*`, so it uses the `gm48_` functions. Leave `obj_example_multiplayer` on `global.gm48.multiplayer` and `obj_example_shots` on internals.
+- Modify: `scripts/gm48_multiplayer/gm48_multiplayer.gml`:
+  - `_step` drains `relay.poll()` itself and turns relay events into hub events;
+  - the logic of the public `poll()` moves into `_take_relay_events()`, and `poll()` is removed;
+  - add `match()` and `_player(_peer)`;
+  - add the payload tags.
+- Modify: `objects/obj_live_test/Step_0.gml:8,14,153-168`. Listen with `host.on(...)` and `peer.on(...)` instead of `poll()`, and send through `send`.
+- Leave `objects/obj_relay_test` and `scripts/gm48_test_relay` as they are. They drive `GM48Relay` directly, which stays the transport.
+- Test: `scripts/gm48_test_multiplayer/gm48_test_multiplayer.gml`. Update every `poll()` use, and add the checks below.
+
+**Interfaces:**
+- Consumes: `_emit` and `on` (Task 2), `_problem` (Task 3).
+- Internal macros, in `gm48_multiplayer.gml`: `GM48_MP_BYTES 0`, `GM48_MP_DATA 1`, `GM48_MP_CONTROL 2`, `GM48_MP_MAX_DATA 2047`.
+- Produces:
+  - `GM48Multiplayer.match() -> Struct|Undefined`, holding `{ id, code, state: "joining"|"lobby"|"playing", topology, max_players, public, host, slot, players: [{ slot, user_id, name, avatar, host, you }] }`. It is `"joining"` from the seat request until WELCOME, `"lobby"` after it, and `"playing"` after the start control message, or after the host's `start()` succeeds.
+  - `GM48Multiplayer.send(_data, _to = undefined) -> Bool`
+  - `GM48Multiplayer.send_bytes(_buffer, _size, _to = undefined) -> Bool`
+  - `GM48Multiplayer.start() -> Bool`. It PATCHes `{ status: "playing" }` and sends control `{ kind: "start" }` to everyone.
+  - `GM48Multiplayer.find() -> Bool`. It is the old `list()`, and emits `matches`.
+- Emitted events (exact fields, from the spec's Multiplayer section): `match_joined`, `player_joined`, `player_left`, `match_started`, `match_ended`, `message`, `bytes`, `matches`, and `failed` with `feature: "multiplayer"`.
+- The `match_ended` reason comes from the relay's close: a deliberate `leave()` is `"left"`, a `leave` event about you with reason `kicked` is `"kicked"`, the host's leave is `"closed"`, and anything else is `"lost"`. The message is the relay's sentence, or "You left the match." for `"left"`.
+- `send`:
+  - encodes `json_stringify(_data)` behind tag 1;
+  - when the UTF-8 length is over `GM48_MP_MAX_DATA`, calls `_problem("send_size", "gm48_send: that message is <n> bytes; the most is 2047. Send less at a time.")` and returns false;
+  - with `_to` undefined, a host-topology peer sends to the host, and everyone else sends to all;
+  - a peer in a host match sending to a slot that isn't 0 says "gm48_send: in a host match, players send to the host only." and returns false.
+- Receiving: tag 1 → `message` with `data = json_parse(...)`. Tag 0 → `bytes`, whose buffer is freed after the event's listeners return. Tag 2 → handled inside. Any other tag, or a kind it doesn't know, is ignored.
+
+- [ ] **Step 1: Write the failing tests** in `gm48_test_multiplayer`. Use a real `GM48Relay` from `gm48_test_relay_client()` assigned to `_client.multiplayer.relay`, and reuse `gm48_test_relay_welcome` and `gm48_test_relay_event`.
+
+```gml
+var _c = gm48_test_multiplayer_client();
+var _relay = gm48_test_relay_client();
+_c.multiplayer.relay = _relay;
+var _got = [];
+var _kinds = ["match_joined", "player_joined", "message", "bytes", "match_started", "match_ended"];
+for (var _i = 0; _i < array_length(_kinds); ++_i) _c.on(_kinds[_i], method({ got: _got }, function(_e) { array_push(got, _e); }));
+_c.multiplayer.join_code("K7PQ2M");
+gm48_check(_c.multiplayer.match().state == "joining", "a seat request is a joining match");
+gm48_test_reply(_c, 200, gm48_test_session_reply(1));
+gm48_test_relay_welcome(_relay, 1, 0);
+_c.step();
+gm48_check(_got[0].type == "match_joined" && _c.multiplayer.match().state == "lobby" && _c.multiplayer.match().code == "K7PQ2M", "WELCOME is match_joined, in the lobby");
+var _you = _c.multiplayer.match().players;
+gm48_check(array_length(_you) >= 1, "players come from the relay");
+
+var _json = json_stringify({ x: 3 });
+var _frame = gm48_test_bytes([0x20, 0x00, 0x01, _json]);
+gm48_test_relay_event(_relay, network_type_data, _frame, buffer_tell(_frame));
+buffer_delete(_frame);
+_c.step();
+var _last = _got[array_length(_got) - 1];
+gm48_check(_last.type == "message" && _last.from == 0 && _last.data.x == 3 && _last.player.host, "tag 1 is a message with its data, from the host");
+
+_frame = gm48_test_bytes([0x20, 0x00, 0x09, 0x01]);
+gm48_test_relay_event(_relay, network_type_data, _frame, buffer_tell(_frame));
+buffer_delete(_frame);
+var _count = array_length(_got);
+_c.step();
+gm48_check(array_length(_got) == _count, "an unknown tag is ignored");
+
+_frame = gm48_test_bytes([0x20, 0x00, 0x02, json_stringify({ kind: "start" })]);
+gm48_test_relay_event(_relay, network_type_data, _frame, buffer_tell(_frame));
+buffer_delete(_frame);
+_c.step();
+gm48_check(_got[array_length(_got) - 1].type == "match_started" && _c.multiplayer.match().state == "playing", "the start control message starts the match");
+
+global.gm48_relay_sent = [];
+gm48_check(_c.multiplayer.send({ dx: 1 }), "a player sends data");
+var _sent = global.gm48_relay_sent[0];
+gm48_check(_sent[0] == 0x10 && _sent[2] == 0x01, "a host-match player's data goes to the host, tagged as data");
+_c._log = function(_line) {};
+var _big = string_repeat("a", 2100);
+gm48_check(!_c.multiplayer.send({ text: _big }) && _c.problems[array_length(_c.problems) - 1].key == "send_size", "too big is said, not sent");
+gm48_check(!_c.multiplayer.send({ a: 1 }, 2), "a host-match player can't send to another player");
+
+_c.multiplayer.leave();
+_c.step();
+gm48_check(_got[array_length(_got) - 1].type == "match_ended" && _got[array_length(_got) - 1].reason == "left" && is_undefined(_c.multiplayer.match()), "leaving ends the match as left");
+```
+
+`gm48_test_bytes` already writes strings as their bytes, as `gm48_test_relay_welcome` does with "Ada".
+
+- [ ] **Step 2: Run `tools/test.sh` and expect FAIL.**
+- [ ] **Step 3: Implement it.**
+  - Keep the one quiet ticket retry from the old `poll()` inside `_take_relay_events()`.
+  - The `bytes` event's buffer is the relay's delivered copy, freed on the next drain as now.
+  - The host's `start()` emits `match_started` locally once the PATCH succeeds.
+- [ ] **Step 4: Run `tools/test.sh` and expect PASS.** Then run `tools/relay-test.sh <relay checkout>` and expect `GM48RELAY PASS`.
+- [ ] **Step 5: Commit** with `feat: multiplayer events, match state and struct messages`.
+
+### Task 10: The `gm48_` multiplayer functions
+
+**Files:**
+- Modify: `scripts/gm48_api/gm48_api.gml` (from Task 5)
+- Modify: `scripts/gm48_multiplayer/gm48_multiplayer.gml`. Add `_after_sign_in` (a pending `{ action, argument }`), run when `signed_in` arrives, dropped with a `failed` when the sign-in panel closes signed out.
+- Modify: `objects/obj_example_multiplayer/*`. Rewrite the example match on the `gm48_` functions with struct messages: the host sends `{ players: [{ slot, x, y }] }` and players send `{ dx, dy }`. Keep the H, J and L keys and the typed code.
+- Test: `scripts/gm48_test_api/gm48_test_api.gml`
+
+**Interfaces:** the functions and signatures in the spec's Multiplayer table, exactly:
+- `gm48_host(_options = {}) -> Bool`
+- `gm48_join(_code_or_match) -> Bool`
+- `gm48_find_matches() -> Bool`
+- `gm48_leave() -> Bool`
+- `gm48_start_match() -> Bool`
+- `gm48_kick(_slot) -> Bool`
+- `gm48_send(_data, _to = undefined) -> Bool`
+- `gm48_send_bytes(_buffer, _size, _to = undefined) -> Bool`
+- `gm48_match() -> Struct|Undefined`
+- `gm48_match_results(_placements, _metadata = undefined) -> Bool`
+
+Behaviour:
+- `gm48_host` maps `public: true` to `visibility: "public"`, and anything else to `"private"`.
+- `gm48_join` takes a six-character string (a code) or a struct with `id` (from `matches`). Anything else says "gm48_join takes the six-character code or a match from gm48_find_matches."
+- Host-only calls from a player say "<name> is for the host only." and return false.
+- A module that is off says "gm48_host needs multiplayer: set modules.multiplayer to true in gm48_game.", with the matching function name.
+- Signed out with screens: `gm48_host` and `gm48_join` open sign-in, return true, and carry on after sign-in. Without screens they say "Sign the player in first (gm48_sign_in)." and return false.
+
+- [ ] **Step 1: Write the failing tests**
+
+```gml
+var _saved = global.gm48;
+global.gm48 = gm48_test_ui_client(); // signed out, multiplayer off
+global.gm48._log = function(_line) {};
+gm48_check(!gm48_host() && global.gm48.problems[array_length(global.gm48.problems) - 1].key == "module:multiplayer", "multiplayer off is said");
+global.gm48 = gm48_test_client({ leaderboards: false, achievements: false, multiplayer: true });
+global.gm48._log = function(_line) {};
+gm48_check(gm48_host({ max_players: 2 }) && global.gm48.ui.panel == "sign_in", "hosting signed out opens sign-in");
+gm48_test_reply(global.gm48, 200, gm48_test_code_reply());
+gm48_test_reply_after_poll(global.gm48, 5000, { token_type: "Bearer", access_token: "a", refresh_token: "r", expires_in: 3600 });
+gm48_test_reply(global.gm48, 200, { data: { id: 7, name: "Ada", avatar_asset: "" } });
+var _body = json_parse(gm48_test_last_sent().body);
+gm48_check(string_pos("/sessions", gm48_test_last_sent().url) > 0 && _body.max_players == 2 && _body.visibility == "private", "it hosts once signed in, private by default");
+gm48_check(!gm48_join(42), "gm48_join refuses what isn't a code or a match");
+gm48_check(!gm48_start_match(), "start needs a match you host");
+global.gm48 = _saved;
+```
+
+- [ ] **Step 2: Run `tools/test.sh` and expect FAIL.**
+- [ ] **Step 3: Implement it, and rewrite the example match.**
+- [ ] **Step 4: Run `tools/test.sh` and expect PASS.** Then run `tools/live-test.sh` and expect `GM48LIVE PASS 12 checks`. Then play the example's multiplayer room with two copies (`GM48_PROFILE=a` and `GM48_PROFILE=b`) against gm48.test and the local relay: host, join by code, move, leave.
+- [ ] **Step 5: Commit** with `feat: gm48_host, gm48_join, gm48_send and the rest of multiplayer`.
+
+### Task 11: The examples and the docs follow the goals
+
+**Files:**
+- Modify: every `objects/obj_example_*` event that calls `global.gm48.*`, so it uses the `gm48_` functions. `obj_example_multiplayer` was done in Task 10. `obj_example_shots` stays on internals.
 - Modify: `README.md`, `CONTRIBUTING.md`, `docs/VERIFICATION.md`, and the header comments of `gm48_core`, `gm48_ui`, `gm48_ui_draw`, `gm48_config` and `gm48_achievements`.
 - Regenerate: `docs/screenshots` with `tools/shots.sh docs/screenshots`
 
@@ -462,7 +609,11 @@ gm48_check(_d.ui.panel == "none", "a custom hit area closes the board");
    - drawing your own (`ui.draw: false`, `hit`);
    - pausing with `instance_deactivate_all()` (reactivate `obj_gm48` with `instance_activate_object(obj_gm48)`);
    - `global.gm48` for experts.
-8. **Multiplayer**: the current content, with "the hardest feature; most jam games don't need it".
+8. **Multiplayer**: "the hardest feature; most jam games don't need it". Then three short parts:
+   - host or join (`gm48_host`, `gm48_join`, showing `gm48_match().code`);
+   - send and receive (`gm48_send`, and `gm48_on("message")` with the struct);
+   - start, leave and results.
+   Then the events table and `gm48_match()`'s fields from the spec. `gm48_send_bytes` sits under "For experts".
 9. **Security** and **Licences**, as now.
 
 Remove all of these: "Put `obj_gm48` in your first room", `on_close`, `on_event` and `example_config`.

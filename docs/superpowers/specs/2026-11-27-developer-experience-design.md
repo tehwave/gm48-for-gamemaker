@@ -27,9 +27,66 @@ The engine works: 391 unit checks and the 12-step live check pass. The experienc
 - **The package does not pause the game.** It reports `opened` and `closed`, so a game that wants to pause can.
 - **Custom screens keep their state.** `ui.draw: false` keeps the toasts, panels and input and skips only the drawing. Hit areas are added through the public `ui.hit(action, x, y, w, h)`.
 
+## Multiplayer
+
+Multiplayer isn't released, so its final shape is set now: names, events, messages and match state. A lobby screen comes later as an addition only, `gm48_show_lobby()`, drawn from the same functions and events. No later change renames, removes or reshapes anything below.
+
+gm48.net already has everything the lobby needs: lobby and playing statuses, a public list of open matches, joining by code or by ID, player names and avatars, and results with placements. The relay passes bytes and needs no change.
+
+**Functions:**
+
+| Call | What it does |
+| --- | --- |
+| `gm48_host(options = {})` | Opens a match and takes the host seat. Options: `max_players` (2–16, default 4), `topology` (`"host"` or `"mesh"`, default `"host"`), `public` (default `false`: friends join by code), `metadata` (a struct). |
+| `gm48_join(code_or_match)` | Joins by the six-character code, or by a match struct from the `matches` event. |
+| `gm48_find_matches()` | Asks for the game's public matches. They arrive as the `matches` event. |
+| `gm48_leave()` | Leaves. When the host leaves, the match ends for everyone. |
+| `gm48_start_match()` | Host only. Moves the match from lobby to playing and tells everyone. |
+| `gm48_kick(slot)` | Host only. |
+| `gm48_send(data, to = undefined)` | Sends a struct, array, string or number. |
+| `gm48_send_bytes(buffer, size, to = undefined)` | The same for a buffer, for experts. |
+| `gm48_match()` | The match you're in, or `undefined`. |
+| `gm48_match_results(placements, metadata = undefined)` | Host only. Placements are `[{ user_id, placement, stats }]`. |
+
+`to` is `undefined` for the usual direction, or a player's slot:
+- In a `"host"` match, a player's send goes to the host and the host's goes to everyone.
+- In a `"mesh"` match, everyone's goes to everyone.
+
+Every function returns at once. Answers and failures arrive as events.
+
+**Signed out:** `gm48_host` and `gm48_join` open the sign-in screen and carry on by themselves once the player signs in. If the player closes the screen instead, `failed` says "Sign in to play online."
+
+**`gm48_match()`:** returns `{ id, code, state, topology, max_players, public, host, slot, players }`.
+- `state` is `"joining"`, `"lobby"` or `"playing"`.
+- `host` is true when you host.
+- `players` is a list of `{ slot, user_id, name, avatar, host, you }`. The host is always slot 0.
+
+**Events** through `gm48_on`. Nothing needs `poll()`:
+
+| Event | Fields |
+| --- | --- |
+| `match_joined` | `{ match }`: you're in, host or player |
+| `player_joined` | `{ player }` |
+| `player_left` | `{ player, reason }`, where reason is `"left"`, `"timed_out"`, `"kicked"` or `"replaced"` |
+| `match_started` | `{ match }` |
+| `match_ended` | `{ reason, message }`, where reason is `"left"`, `"closed"`, `"kicked"` or `"lost"`, and message is a sentence to show |
+| `message` | `{ from, player, data }` |
+| `bytes` | `{ from, player, buffer, size }`: the buffer lives only for that call |
+| `matches` | `{ matches }`: each `{ id, host_name, players, max_players, metadata }` |
+| `failed` | `{ feature: "multiplayer", id, reason }`, where id names the call |
+
+**On the wire:** each relay payload starts with one byte the package owns:
+- `0`: bytes;
+- `1`: JSON data;
+- `2`: a control message, JSON `{ kind }`. `kind: "start"` is the first.
+
+A payload is at most 2048 bytes, so data is at most 2047. Bigger data fails with a sentence saying its size and the limit. Unknown tags and kinds are ignored. That lets the lobby add control messages (ready flags, say) without breaking a game built today.
+
+`global.gm48.multiplayer` stays the struct behind these functions. Its `poll()` and `relay` are internal from now on.
+
 ## Out of scope
 
-- Multiplayer's API names. It stays at `global.gm48.multiplayer`, documented as the advanced feature.
+- The lobby screen (`gm48_show_lobby`). It is built later on the foundation above.
 - Keeping held progress across launches.
 - One error field instead of `message`, `note` and `last_error`.
 
