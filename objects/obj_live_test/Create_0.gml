@@ -16,7 +16,7 @@ if (live.base_url == "") {
 
 /// A client for this check, with every module on.
 make_client = function() {
-    var _config = gm48_config();
+    var _config = gm48_settings();
     _config.base_url = live.base_url;
     _config.game_id = live.game_id;
     _config.client_id = live.client_id;

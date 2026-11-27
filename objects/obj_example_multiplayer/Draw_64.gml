@@ -3,7 +3,7 @@ example_screen("Multiplayer");
 global.example_help_open = false;
 var _multiplayer = example_module("multiplayer");
 if (!is_struct(_multiplayer)) {
-    example_message(example_panel(240, 150, 800, 440), "Multiplayer is off", "Turn on modules.multiplayer in gm48_config, then sign in again.");
+    example_message(example_panel(240, 150, 800, 440), "Multiplayer is off", "Turn on multiplayer in gm48_game, then sign in again.");
     example_prompts([["Esc", "Back"]]);
     exit;
 }

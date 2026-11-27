@@ -47,7 +47,7 @@ function gm48_test_ui() {
     var _second = "bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeeee";
 
     // Turned off, there are no screens.
-    var _config = gm48_config();
+    var _config = gm48_settings();
     _config.ui.enabled = false;
     var _off = new GM48(_config);
     gm48_check(is_undefined(_off.ui), "ui.enabled false creates no ui");

@@ -5,7 +5,7 @@ exception_unhandled_handler(function(_exception) {
     game_end();
     return 0;
 });
-var _config = gm48_config();
+var _config = gm48_settings();
 _config.game_id = 12;
 _config.client_id = "example";
 _config.modules = { leaderboards: true, achievements: true, multiplayer: true };

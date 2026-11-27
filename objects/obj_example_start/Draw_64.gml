@@ -17,9 +17,8 @@ draw_set_valign(fa_top);
 example_prompts([["Up/Down", "Choose"], ["Enter", "Select"], ["H", "Help"]]);
 if (help) {
     example_help([
-        "Fill in your Game ID and Client ID in gm48_config.",
+        "Paste your game's setup block from gm48.net into gm48_game.",
         "Sign in to gm48 is the only gm48 item in this menu: account_label() and account_pressed().",
-        "Leaderboard and Achievements also need example_config.",
         "Scores and achievements made while signed out are kept until you sign in.",
     ]);
 }

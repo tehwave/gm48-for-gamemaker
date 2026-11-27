@@ -1,98 +1,474 @@
 {
-  "$GMProject":"v1",
-  "%Name":"gm48-for-gamemaker",
-  "AudioGroups":[
-    {"$GMAudioGroup":"v1","%Name":"audiogroup_default","exportDir":"","name":"audiogroup_default","resourceType":"GMAudioGroup","resourceVersion":"2.0","targets":-1,},
+  "$GMProject": "v1",
+  "%Name": "gm48-for-gamemaker",
+  "AudioGroups": [
+    {
+      "$GMAudioGroup": "v1",
+      "%Name": "audiogroup_default",
+      "exportDir": "",
+      "name": "audiogroup_default",
+      "resourceType": "GMAudioGroup",
+      "resourceVersion": "2.0",
+      "targets": -1
+    }
   ],
-  "configs":{
-    "children":[],
-    "name":"Default",
+  "configs": {
+    "children": [],
+    "name": "Default"
   },
-  "defaultScriptType":1,
-  "Folders":[
-    {"$GMFolder":"","%Name":"Example","folderPath":"folders/Example.yy","name":"Example","resourceType":"GMFolder","resourceVersion":"2.0",},
-    {"$GMFolder":"","%Name":"gm48","folderPath":"folders/gm48.yy","name":"gm48","resourceType":"GMFolder","resourceVersion":"2.0",},
-    {"$GMFolder":"","%Name":"Tests","folderPath":"folders/Tests.yy","name":"Tests","resourceType":"GMFolder","resourceVersion":"2.0",},
+  "defaultScriptType": 1,
+  "Folders": [
+    {
+      "$GMFolder": "",
+      "%Name": "Example",
+      "folderPath": "folders/Example.yy",
+      "name": "Example",
+      "resourceType": "GMFolder",
+      "resourceVersion": "2.0"
+    },
+    {
+      "$GMFolder": "",
+      "%Name": "gm48",
+      "folderPath": "folders/gm48.yy",
+      "name": "gm48",
+      "resourceType": "GMFolder",
+      "resourceVersion": "2.0"
+    },
+    {
+      "$GMFolder": "",
+      "%Name": "Tests",
+      "folderPath": "folders/Tests.yy",
+      "name": "Tests",
+      "resourceType": "GMFolder",
+      "resourceVersion": "2.0"
+    }
   ],
-  "ForcedPrefabProjectReferences":[
-    {"link":"io.gamemaker.sdfshaders-1.0.0","name":"io.gamemaker.sdfshaders-1.0.0","path":"io.gamemaker.sdfshaders-1.0.0.yyp",},
+  "ForcedPrefabProjectReferences": [
+    {
+      "link": "io.gamemaker.sdfshaders-1.0.0",
+      "name": "io.gamemaker.sdfshaders-1.0.0",
+      "path": "io.gamemaker.sdfshaders-1.0.0.yyp"
+    }
   ],
-  "IncludedFiles":[
-    {"$GMIncludedFile":"","%Name":"gm48-icon-256x256.png","CopyToMask":-1,"filePath":"datafiles","name":"gm48-icon-256x256.png","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
-    {"$GMIncludedFile":"","%Name":"gm48-logo-navbar.png","CopyToMask":-1,"filePath":"datafiles","name":"gm48-logo-navbar.png","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
-    {"$GMIncludedFile":"","%Name":"Montserrat-Regular.ttf","CopyToMask":-1,"filePath":"datafiles","name":"Montserrat-Regular.ttf","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
-    {"$GMIncludedFile":"","%Name":"Montserrat-SemiBold.ttf","CopyToMask":-1,"filePath":"datafiles","name":"Montserrat-SemiBold.ttf","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
-    {"$GMIncludedFile":"","%Name":"OFL-Montserrat.txt","CopyToMask":-1,"filePath":"datafiles","name":"OFL-Montserrat.txt","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
+  "IncludedFiles": [
+    {
+      "$GMIncludedFile": "",
+      "%Name": "gm48-icon-256x256.png",
+      "CopyToMask": -1,
+      "filePath": "datafiles",
+      "name": "gm48-icon-256x256.png",
+      "resourceType": "GMIncludedFile",
+      "resourceVersion": "2.0"
+    },
+    {
+      "$GMIncludedFile": "",
+      "%Name": "gm48-logo-navbar.png",
+      "CopyToMask": -1,
+      "filePath": "datafiles",
+      "name": "gm48-logo-navbar.png",
+      "resourceType": "GMIncludedFile",
+      "resourceVersion": "2.0"
+    },
+    {
+      "$GMIncludedFile": "",
+      "%Name": "Montserrat-Regular.ttf",
+      "CopyToMask": -1,
+      "filePath": "datafiles",
+      "name": "Montserrat-Regular.ttf",
+      "resourceType": "GMIncludedFile",
+      "resourceVersion": "2.0"
+    },
+    {
+      "$GMIncludedFile": "",
+      "%Name": "Montserrat-SemiBold.ttf",
+      "CopyToMask": -1,
+      "filePath": "datafiles",
+      "name": "Montserrat-SemiBold.ttf",
+      "resourceType": "GMIncludedFile",
+      "resourceVersion": "2.0"
+    },
+    {
+      "$GMIncludedFile": "",
+      "%Name": "OFL-Montserrat.txt",
+      "CopyToMask": -1,
+      "filePath": "datafiles",
+      "name": "OFL-Montserrat.txt",
+      "resourceType": "GMIncludedFile",
+      "resourceVersion": "2.0"
+    }
   ],
-  "isEcma":false,
-  "LibraryEmitters":[],
-  "MetaData":{
-    "IDEVersion":"2026.0.0.16",
+  "isEcma": false,
+  "LibraryEmitters": [],
+  "MetaData": {
+    "IDEVersion": "2026.0.0.16"
   },
-  "name":"gm48-for-gamemaker",
-  "resources":[
-    {"id":{"name":"fnt_gm48_body","path":"fonts/fnt_gm48_body/fnt_gm48_body.yy",},},
-    {"id":{"name":"fnt_gm48","path":"fonts/fnt_gm48/fnt_gm48.yy",},},
-    {"id":{"name":"obj_example_achievements","path":"objects/obj_example_achievements/obj_example_achievements.yy",},},
-    {"id":{"name":"obj_example_leaderboard","path":"objects/obj_example_leaderboard/obj_example_leaderboard.yy",},},
-    {"id":{"name":"obj_example_multiplayer","path":"objects/obj_example_multiplayer/obj_example_multiplayer.yy",},},
-    {"id":{"name":"obj_example_shots","path":"objects/obj_example_shots/obj_example_shots.yy",},},
-    {"id":{"name":"obj_example_start","path":"objects/obj_example_start/obj_example_start.yy",},},
-    {"id":{"name":"obj_gm48","path":"objects/obj_gm48/obj_gm48.yy",},},
-    {"id":{"name":"obj_live_test","path":"objects/obj_live_test/obj_live_test.yy",},},
-    {"id":{"name":"obj_relay_test","path":"objects/obj_relay_test/obj_relay_test.yy",},},
-    {"id":{"name":"obj_test_runner","path":"objects/obj_test_runner/obj_test_runner.yy",},},
-    {"id":{"name":"rm_achievements","path":"rooms/rm_achievements/rm_achievements.yy",},},
-    {"id":{"name":"rm_example_shots","path":"rooms/rm_example_shots/rm_example_shots.yy",},},
-    {"id":{"name":"rm_leaderboard","path":"rooms/rm_leaderboard/rm_leaderboard.yy",},},
-    {"id":{"name":"rm_live_test","path":"rooms/rm_live_test/rm_live_test.yy",},},
-    {"id":{"name":"rm_multiplayer","path":"rooms/rm_multiplayer/rm_multiplayer.yy",},},
-    {"id":{"name":"rm_relay_test","path":"rooms/rm_relay_test/rm_relay_test.yy",},},
-    {"id":{"name":"rm_start","path":"rooms/rm_start/rm_start.yy",},},
-    {"id":{"name":"rm_tests","path":"rooms/rm_tests/rm_tests.yy",},},
-    {"id":{"name":"example_config","path":"scripts/example_config/example_config.yy",},},
-    {"id":{"name":"example_ui","path":"scripts/example_ui/example_ui.yy",},},
-    {"id":{"name":"gm48_achievements","path":"scripts/gm48_achievements/gm48_achievements.yy",},},
-    {"id":{"name":"gm48_config","path":"scripts/gm48_config/gm48_config.yy",},},
-    {"id":{"name":"gm48_core","path":"scripts/gm48_core/gm48_core.yy",},},
-    {"id":{"name":"gm48_leaderboards","path":"scripts/gm48_leaderboards/gm48_leaderboards.yy",},},
-    {"id":{"name":"gm48_live_config","path":"scripts/gm48_live_config/gm48_live_config.yy",},},
-    {"id":{"name":"gm48_multiplayer","path":"scripts/gm48_multiplayer/gm48_multiplayer.yy",},},
-    {"id":{"name":"gm48_relay_protocol","path":"scripts/gm48_relay_protocol/gm48_relay_protocol.yy",},},
-    {"id":{"name":"gm48_relay_test_tickets","path":"scripts/gm48_relay_test_tickets/gm48_relay_test_tickets.yy",},},
-    {"id":{"name":"gm48_relay","path":"scripts/gm48_relay/gm48_relay.yy",},},
-    {"id":{"name":"gm48_test_achievements","path":"scripts/gm48_test_achievements/gm48_test_achievements.yy",},},
-    {"id":{"name":"gm48_test_catalog","path":"scripts/gm48_test_catalog/gm48_test_catalog.yy",},},
-    {"id":{"name":"gm48_test_core","path":"scripts/gm48_test_core/gm48_test_core.yy",},},
-    {"id":{"name":"gm48_test_held","path":"scripts/gm48_test_held/gm48_test_held.yy",},},
-    {"id":{"name":"gm48_test_leaderboards","path":"scripts/gm48_test_leaderboards/gm48_test_leaderboards.yy",},},
-    {"id":{"name":"gm48_test_multiplayer","path":"scripts/gm48_test_multiplayer/gm48_test_multiplayer.yy",},},
-    {"id":{"name":"gm48_test_polish","path":"scripts/gm48_test_polish/gm48_test_polish.yy",},},
-    {"id":{"name":"gm48_test_relay_protocol","path":"scripts/gm48_test_relay_protocol/gm48_test_relay_protocol.yy",},},
-    {"id":{"name":"gm48_test_relay","path":"scripts/gm48_test_relay/gm48_test_relay.yy",},},
-    {"id":{"name":"gm48_test_support","path":"scripts/gm48_test_support/gm48_test_support.yy",},},
-    {"id":{"name":"gm48_test_ui","path":"scripts/gm48_test_ui/gm48_test_ui.yy",},},
-    {"id":{"name":"gm48_test_util","path":"scripts/gm48_test_util/gm48_test_util.yy",},},
-    {"id":{"name":"gm48_ui_draw","path":"scripts/gm48_ui_draw/gm48_ui_draw.yy",},},
-    {"id":{"name":"gm48_ui_layout","path":"scripts/gm48_ui_layout/gm48_ui_layout.yy",},},
-    {"id":{"name":"gm48_ui_theme","path":"scripts/gm48_ui_theme/gm48_ui_theme.yy",},},
-    {"id":{"name":"gm48_ui","path":"scripts/gm48_ui/gm48_ui.yy",},},
-    {"id":{"name":"gm48_util","path":"scripts/gm48_util/gm48_util.yy",},},
+  "name": "gm48-for-gamemaker",
+  "resources": [
+    {
+      "id": {
+        "name": "fnt_gm48",
+        "path": "fonts/fnt_gm48/fnt_gm48.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "fnt_gm48_body",
+        "path": "fonts/fnt_gm48_body/fnt_gm48_body.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "obj_example_achievements",
+        "path": "objects/obj_example_achievements/obj_example_achievements.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "obj_example_leaderboard",
+        "path": "objects/obj_example_leaderboard/obj_example_leaderboard.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "obj_example_multiplayer",
+        "path": "objects/obj_example_multiplayer/obj_example_multiplayer.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "obj_example_shots",
+        "path": "objects/obj_example_shots/obj_example_shots.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "obj_example_start",
+        "path": "objects/obj_example_start/obj_example_start.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "obj_gm48",
+        "path": "objects/obj_gm48/obj_gm48.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "obj_live_test",
+        "path": "objects/obj_live_test/obj_live_test.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "obj_relay_test",
+        "path": "objects/obj_relay_test/obj_relay_test.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "obj_test_runner",
+        "path": "objects/obj_test_runner/obj_test_runner.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "rm_achievements",
+        "path": "rooms/rm_achievements/rm_achievements.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "rm_example_shots",
+        "path": "rooms/rm_example_shots/rm_example_shots.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "rm_leaderboard",
+        "path": "rooms/rm_leaderboard/rm_leaderboard.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "rm_live_test",
+        "path": "rooms/rm_live_test/rm_live_test.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "rm_multiplayer",
+        "path": "rooms/rm_multiplayer/rm_multiplayer.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "rm_relay_test",
+        "path": "rooms/rm_relay_test/rm_relay_test.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "rm_start",
+        "path": "rooms/rm_start/rm_start.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "rm_tests",
+        "path": "rooms/rm_tests/rm_tests.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "example_ui",
+        "path": "scripts/example_ui/example_ui.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_achievements",
+        "path": "scripts/gm48_achievements/gm48_achievements.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_config",
+        "path": "scripts/gm48_config/gm48_config.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_core",
+        "path": "scripts/gm48_core/gm48_core.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_game",
+        "path": "scripts/gm48_game/gm48_game.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_leaderboards",
+        "path": "scripts/gm48_leaderboards/gm48_leaderboards.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_live_config",
+        "path": "scripts/gm48_live_config/gm48_live_config.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_multiplayer",
+        "path": "scripts/gm48_multiplayer/gm48_multiplayer.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_relay",
+        "path": "scripts/gm48_relay/gm48_relay.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_relay_protocol",
+        "path": "scripts/gm48_relay_protocol/gm48_relay_protocol.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_relay_test_tickets",
+        "path": "scripts/gm48_relay_test_tickets/gm48_relay_test_tickets.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_settings",
+        "path": "scripts/gm48_settings/gm48_settings.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_test_achievements",
+        "path": "scripts/gm48_test_achievements/gm48_test_achievements.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_test_catalog",
+        "path": "scripts/gm48_test_catalog/gm48_test_catalog.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_test_core",
+        "path": "scripts/gm48_test_core/gm48_test_core.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_test_held",
+        "path": "scripts/gm48_test_held/gm48_test_held.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_test_leaderboards",
+        "path": "scripts/gm48_test_leaderboards/gm48_test_leaderboards.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_test_multiplayer",
+        "path": "scripts/gm48_test_multiplayer/gm48_test_multiplayer.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_test_polish",
+        "path": "scripts/gm48_test_polish/gm48_test_polish.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_test_relay",
+        "path": "scripts/gm48_test_relay/gm48_test_relay.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_test_relay_protocol",
+        "path": "scripts/gm48_test_relay_protocol/gm48_test_relay_protocol.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_test_settings",
+        "path": "scripts/gm48_test_settings/gm48_test_settings.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_test_support",
+        "path": "scripts/gm48_test_support/gm48_test_support.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_test_ui",
+        "path": "scripts/gm48_test_ui/gm48_test_ui.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_test_util",
+        "path": "scripts/gm48_test_util/gm48_test_util.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_ui",
+        "path": "scripts/gm48_ui/gm48_ui.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_ui_draw",
+        "path": "scripts/gm48_ui_draw/gm48_ui_draw.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_ui_layout",
+        "path": "scripts/gm48_ui_layout/gm48_ui_layout.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_ui_theme",
+        "path": "scripts/gm48_ui_theme/gm48_ui_theme.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_util",
+        "path": "scripts/gm48_util/gm48_util.yy"
+      }
+    }
   ],
-  "resourceType":"GMProject",
-  "resourceVersion":"2.0",
-  "RoomOrderNodes":[
-    {"roomId":{"name":"rm_start","path":"rooms/rm_start/rm_start.yy",},},
-    {"roomId":{"name":"rm_leaderboard","path":"rooms/rm_leaderboard/rm_leaderboard.yy",},},
-    {"roomId":{"name":"rm_achievements","path":"rooms/rm_achievements/rm_achievements.yy",},},
-    {"roomId":{"name":"rm_multiplayer","path":"rooms/rm_multiplayer/rm_multiplayer.yy",},},
-    {"roomId":{"name":"rm_tests","path":"rooms/rm_tests/rm_tests.yy",},},
-    {"roomId":{"name":"rm_relay_test","path":"rooms/rm_relay_test/rm_relay_test.yy",},},
-    {"roomId":{"name":"rm_example_shots","path":"rooms/rm_example_shots/rm_example_shots.yy",},},
-    {"roomId":{"name":"rm_live_test","path":"rooms/rm_live_test/rm_live_test.yy",},},
+  "resourceType": "GMProject",
+  "resourceVersion": "2.0",
+  "RoomOrderNodes": [
+    {
+      "roomId": {
+        "name": "rm_start",
+        "path": "rooms/rm_start/rm_start.yy"
+      }
+    },
+    {
+      "roomId": {
+        "name": "rm_leaderboard",
+        "path": "rooms/rm_leaderboard/rm_leaderboard.yy"
+      }
+    },
+    {
+      "roomId": {
+        "name": "rm_achievements",
+        "path": "rooms/rm_achievements/rm_achievements.yy"
+      }
+    },
+    {
+      "roomId": {
+        "name": "rm_multiplayer",
+        "path": "rooms/rm_multiplayer/rm_multiplayer.yy"
+      }
+    },
+    {
+      "roomId": {
+        "name": "rm_tests",
+        "path": "rooms/rm_tests/rm_tests.yy"
+      }
+    },
+    {
+      "roomId": {
+        "name": "rm_relay_test",
+        "path": "rooms/rm_relay_test/rm_relay_test.yy"
+      }
+    },
+    {
+      "roomId": {
+        "name": "rm_example_shots",
+        "path": "rooms/rm_example_shots/rm_example_shots.yy"
+      }
+    },
+    {
+      "roomId": {
+        "name": "rm_live_test",
+        "path": "rooms/rm_live_test/rm_live_test.yy"
+      }
+    }
   ],
-  "templateType":null,
-  "TextureGroups":[
-    {"$GMTextureGroup":"","%Name":"Default","autocrop":true,"border":2,"compressFormat":"bz2","customOptions":"","directory":"","groupParent":null,"isScaled":true,"loadType":"default","mipsToGenerate":0,"name":"Default","resourceType":"GMTextureGroup","resourceVersion":"2.0","targets":-1,},
-  ],
+  "templateType": null,
+  "TextureGroups": [
+    {
+      "$GMTextureGroup": "",
+      "%Name": "Default",
+      "autocrop": true,
+      "border": 2,
+      "compressFormat": "bz2",
+      "customOptions": "",
+      "directory": "",
+      "groupParent": null,
+      "isScaled": true,
+      "loadType": "default",
+      "mipsToGenerate": 0,
+      "name": "Default",
+      "resourceType": "GMTextureGroup",
+      "resourceVersion": "2.0",
+      "targets": -1
+    }
+  ]
 }

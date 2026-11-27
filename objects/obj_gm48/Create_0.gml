@@ -7,6 +7,6 @@ if (variable_global_exists("gm48") && is_struct(global.gm48)) {
     instance_destroy();
     exit;
 }
-global.gm48 = new GM48(gm48_config());
+global.gm48 = new GM48(gm48_settings());
 global.gm48.start();
 owns_client = true;

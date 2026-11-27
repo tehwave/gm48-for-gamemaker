@@ -15,7 +15,7 @@ function gm48_test_send(_url, _method, _headers, _body) {
 /// A client wired to the fake transport and a fake clock. Never touches the network or disk.
 /// @param {Struct} [_modules]
 function gm48_test_client(_modules = undefined) {
-    var _config = gm48_config();
+    var _config = gm48_settings();
     _config.base_url = "https://gm48.test";
     _config.game_id = 12;
     _config.client_id = "client-123";

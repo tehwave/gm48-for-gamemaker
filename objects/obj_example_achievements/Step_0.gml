@@ -1,4 +1,6 @@
 /// @description G awards, X retries a failure, Esc goes back.
+var _catalog = global.gm48.catalog;
+if (achievement_uuid == "" && _catalog.loaded && array_length(_catalog.achievements) > 0) achievement_uuid = _catalog.achievements[0].uuid;
 if (is_struct(global.gm48.ui) && global.gm48.ui.wants_input()) exit;
 if (keyboard_check_pressed(vk_escape)) {
     room_goto(rm_start);

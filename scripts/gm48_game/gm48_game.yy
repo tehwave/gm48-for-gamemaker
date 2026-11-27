@@ -1,12 +1,12 @@
 {
   "$GMScript": "v1",
-  "%Name": "example_config",
+  "%Name": "gm48_game",
   "isCompatibility": false,
   "isDnD": false,
-  "name": "example_config",
+  "name": "gm48_game",
   "parent": {
-    "name": "Example",
-    "path": "folders/Example.yy"
+    "name": "gm48",
+    "path": "folders/gm48.yy"
   },
   "resourceType": "GMScript",
   "resourceVersion": "2.0"

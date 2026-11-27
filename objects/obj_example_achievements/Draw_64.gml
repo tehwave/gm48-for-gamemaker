@@ -5,13 +5,13 @@ var _achievements = example_module("achievements");
 var _rows = is_struct(_achievements) ? max(1, min(array_length(_achievements.items), 8)) : 0;
 var _inner = example_panel(240, 150, 800, _rows > 0 ? 150 + _rows * 44 : 170);
 if (!is_struct(_achievements)) {
-    example_message(_inner, "Achievements are off", "Turn on modules.achievements in gm48_config, then sign in again.");
+    example_message(_inner, "Achievements are off", "Turn on achievements in gm48_game, then sign in again.");
     example_prompts([["Esc", "Back"]]);
     exit;
 }
 var _failed = achievement_uuid != "" && _achievements.failed(achievement_uuid);
 var _text = achievement_uuid == ""
-    ? "Set achievement_uuid in example_config to award one from this screen."
+    ? "Add an achievement on your game's GameMaker page on gm48.net."
     : (_failed ? global.gm48.last_error : "");
 var _y = example_message(_inner, global.gm48.ready ? "Your achievements in this game" : "Achievements in this game", _text) + 18;
 example_font("body");
