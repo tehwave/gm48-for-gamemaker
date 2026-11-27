@@ -316,7 +316,7 @@ function gm48_test_ui_open_page() {
     gm48_check(array_length(global.gm48_test_opened) == 0 && _ui.panel == "sign_in", "confirm opens nothing before there is a code");
     gm48_test_reply(_client, 200, gm48_test_code_reply());
     gm48_test_ui_press(_client, "confirm");
-    gm48_check(array_length(global.gm48_test_opened) == 1 && global.gm48_test_opened[0] == "https://gm48.test/oauth/device?user_code=BCDFGHJK", "confirm opens the sign-in page with the code filled in");
+    gm48_check(array_length(global.gm48_test_opened) == 1 && global.gm48_test_opened[0] == "https://gm48.test/device?user_code=BCDFGHJK", "confirm opens the sign-in page with the code filled in");
     gm48_check(_ui.panel == "sign_in", "the panel stays open, waiting for the approval");
     _client.dispose();
 }
