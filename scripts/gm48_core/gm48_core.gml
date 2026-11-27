@@ -56,6 +56,9 @@ function GM48(_config) constructor {
     _now = function() {
         return current_time;
     };
+    _open_url = function(_url) {
+        url_open(_url);
+    };
     _is_browser = function() {
         return gm48_is_browser_platform(os_browser, os_type);
     };
@@ -135,7 +138,7 @@ function GM48(_config) constructor {
     /// Open the gm48.net page where the player approves the code, with the code filled in.
     static open_sign_in_page = function() {
         if (is_undefined(code)) return false;
-        url_open(code.verification_uri_complete != "" ? code.verification_uri_complete : code.verification_uri);
+        _open_url(code.verification_uri_complete != "" ? code.verification_uri_complete : code.verification_uri);
         return true;
     };
 

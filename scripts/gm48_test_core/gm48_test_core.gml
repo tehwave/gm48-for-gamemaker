@@ -19,7 +19,8 @@ function gm48_test_client(_modules = undefined) {
     _config.base_url = "https://gm48.test";
     _config.game_id = 12;
     _config.client_id = "client-123";
-    if (!is_undefined(_modules)) _config.modules = _modules;
+    // Start from the shipped defaults, so a gm48_config filled in for local testing can't change the checks.
+    _config.modules = is_undefined(_modules) ? { leaderboards: false, achievements: false, multiplayer: false } : _modules;
     global.gm48_sent = [];
     global.gm48_fake_time = 0;
     var _client = new GM48(_config);

@@ -292,6 +292,22 @@ function gm48_test_ui_review() {
     _client.dispose();
 }
 
+/// Checks for opening the sign-in page from the panel.
+function gm48_test_ui_open_page() {
+    var _client = gm48_test_ui_client();
+    var _ui = _client.ui;
+    global.gm48_test_opened = [];
+    _client._open_url = function(_url) { array_push(global.gm48_test_opened, _url); };
+    _ui.account_pressed();
+    gm48_test_ui_press(_client, "confirm");
+    gm48_check(array_length(global.gm48_test_opened) == 0 && _ui.panel == "sign_in", "confirm opens nothing before there is a code");
+    gm48_test_reply(_client, 200, gm48_test_code_reply());
+    gm48_test_ui_press(_client, "confirm");
+    gm48_check(array_length(global.gm48_test_opened) == 1 && global.gm48_test_opened[0] == "https://gm48.test/oauth/device?user_code=BCDFGHJK", "confirm opens the sign-in page with the code filled in");
+    gm48_check(_ui.panel == "sign_in", "the panel stays open, waiting for the approval");
+    _client.dispose();
+}
+
 /// Checks for the drawing helpers that need no screen.
 function gm48_test_ui_draw() {
     var _client = gm48_test_ui_client();

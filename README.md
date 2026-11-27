@@ -45,7 +45,7 @@ draw_text(x, y, global.gm48.ui.account_label());
 global.gm48.ui.account_pressed();
 ```
 
-Choosing it opens the sign-in screen. The player opens the address on their phone or computer and types the code, and the screen closes by itself once they approve it.
+Choosing it opens the sign-in screen. The player presses Enter (or clicks **Open in browser**) to open gm48.net with the code already filled in, or opens the address on another device and types the code. The screen closes by itself once they approve it.
 
 ![The sign-in screen over a game's menu, showing the address and a code to enter](docs/screenshots/02-sign-in-waiting.png)
 

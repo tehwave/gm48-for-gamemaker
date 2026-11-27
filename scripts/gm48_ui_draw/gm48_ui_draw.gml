@@ -164,7 +164,7 @@ function gm48_ui_draw_sign_in(_ui, _rect, _s) {
     _y += gm48_ui_height_ext(_line, 27 * _s, _w) + 26 * _s;
 
     var _address = is_struct(_client.code) ? gm48_ui_address(_client.code.verification_uri) : "gm48.net";
-    var _steps = ["On your phone or computer, open " + _address, "Enter this code"];
+    var _steps = ["On your device, open " + _address, "Enter this code"];
     for (var _i = 0; _i < 2; ++_i) {
         draw_set_colour(GM48_UI_PRIMARY);
         draw_circle(_x + 17 * _s, _y + 17 * _s, 17 * _s, false);
@@ -196,8 +196,11 @@ function gm48_ui_draw_sign_in(_ui, _rect, _s) {
         draw_set_alpha(draw_get_alpha() / _a);
     }
     gm48_ui_font("body", _s);
-    gm48_ui_text(_x + 48 * _s, _y + 15 * _s, _client.phase == "waiting" ? "Waiting for you to approve it" : "Getting your code", GM48_UI_MUTED, fa_left, fa_middle);
-    gm48_ui_draw_prompt(_ui, "back", "Back", _x + _w, _rect.y + _rect.h - 54 * _s, fa_right, _s);
+    gm48_ui_text(_x + 48 * _s, _y + 15 * _s, _client.phase == "waiting" ? "Waiting for you to approve it on gm48.net" : "Getting your code", GM48_UI_MUTED, fa_left, fa_middle);
+    // Open the page for them, code filled in; Back stays on the right like every prompt row.
+    var _fy = _rect.y + _rect.h - 54 * _s;
+    if (_client.phase == "waiting") gm48_ui_draw_prompt(_ui, "confirm", "Open in browser", _x, _fy, fa_left, _s, true);
+    gm48_ui_draw_prompt(_ui, "back", "Back", _x + _w, _fy, fa_right, _s);
 }
 
 /// One achievement toast. A held award adds the "Sign in to gm48 to keep it" strip.

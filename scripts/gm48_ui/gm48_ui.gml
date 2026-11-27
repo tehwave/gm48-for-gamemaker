@@ -287,6 +287,12 @@ function GM48UI(_core) constructor {
                 else close("back");
                 return;
             case "confirm":
+                // On the sign-in panel: open gm48.net in the player's browser, code filled in.
+                if (panel == "sign_in" && _client.phase == "waiting") {
+                    _sound(config.sound.confirm);
+                    _client.open_sign_in_page();
+                    return;
+                }
                 if (panel == "leaderboard") {
                     _sound(config.sound.confirm);
                     close("play_again");
