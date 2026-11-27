@@ -30,7 +30,8 @@
 function gm48_ui_font(_kind, _scale) {
     static _cache = {};
     var _sizes = { heading: [30, true], title: [21, true], body: [18, false], small: [15, false], label: [12, true], key: [13, true], code: [48, true] };
-    var _key = _kind + "@" + string(round(_scale * 100));
+    _scale = gm48_ui_font_scale(_scale);
+    var _key = _kind + "@" + string(_scale);
     if (!variable_struct_exists(_cache, _key)) {
         var _size = _sizes[$ _kind];
         var _file = _size[1] ? "Montserrat-SemiBold.ttf" : "Montserrat-Regular.ttf";
@@ -38,6 +39,26 @@ function gm48_ui_font(_kind, _scale) {
     }
     var _font = _cache[$ _key];
     draw_set_font((is_real(_font) || is_handle(_font)) && font_exists(_font) ? _font : -1);
+}
+
+/// The scale fonts are made at: rounded to quarters, so a window being resized makes a
+/// handful of fonts, not one per size it passes through.
+/// @param {Real} _scale
+function gm48_ui_font_scale(_scale) {
+    return max(0.25, round(_scale * 4) / 4);
+}
+
+/// A new best counting up to its value, or the value itself when nothing counts.
+/// With reduced motion the new value shows at once.
+/// @param {Struct.GM48UI} _ui
+/// @param {String} _value the player's best as the board shows it
+function gm48_ui_best_value(_ui, _value) {
+    var _flash = _ui.best_flash;
+    if (!is_struct(_flash) || _flash.id != _ui.board_id) return string(_value);
+    var _from = gm48_score_number(_flash.from), _to = gm48_score_number(_flash.to);
+    if (is_undefined(_from) || is_undefined(_to) || !is_real(_flash.to)) return string(_value);
+    if (!_ui.motion()) return string(_flash.to);
+    return string(round(lerp(_from, _to, gm48_ui_ease_out(_ui.progress(_flash.born, 600)))));
 }
 
 /// The gm48 logo (white GM, green 48) and icon, from the included files. -1 when missing.

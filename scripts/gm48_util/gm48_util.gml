@@ -81,7 +81,7 @@ function gm48_score_number(_value) {
     var _total = 0;
     for (var _i = 0; _i < _count; ++_i) {
         var _part = _parts[_i];
-        if (_part == "" || string_length(string_digits(_part)) + (string_pos(".", _part) > 0 ? 1 : 0) != string_length(_part)) return undefined;
+        if (string_digits(_part) == "" || string_length(string_digits(_part)) + (string_pos(".", _part) > 0 ? 1 : 0) != string_length(_part)) return undefined;
         if (_i < _count - 1 && string_pos(".", _part) > 0) return undefined;
         _total = _total * 60 + real(_part);
     }

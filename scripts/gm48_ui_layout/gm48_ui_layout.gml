@@ -22,7 +22,7 @@ function gm48_ui_layout(_gui_w, _gui_h, _corner = "top_right") {
         scale: _scale,
         margin: _margin,
         sign_in: _panel(600, 600, _scale, _gui_w, _gui_h),
-        leaderboard: _panel(640, 688, _scale, _gui_w, _gui_h),
+        leaderboard: _panel(640, 640, _scale, _gui_w, _gui_h),
         toast: {
             x: _right ? _gui_w - _margin - _toast_w : _margin,
             y: _bottom ? _gui_h - _margin - _tallest : _margin,

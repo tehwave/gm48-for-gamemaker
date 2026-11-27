@@ -170,7 +170,8 @@ function GM48UI(_core) constructor {
             var _achievement = _client.find_achievement(_event.uuid);
             if (is_undefined(_achievement)) return;
             var _fields = { uuid: _event.uuid, title: _achievement.name, description: _achievement.description, icon_url: _achievement.icon_url, strip: false };
-            if (_event.held) {
+            // A saved sign-in that is still restoring sends the award by itself: no strip.
+            if (_event.held && _client.phase == "signed_out") {
                 if (_strip_shown) {
                     _fields.description = "Sign in to keep it";
                 } else {

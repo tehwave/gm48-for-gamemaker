@@ -302,6 +302,12 @@
     },
     {
       "id": {
+        "name": "gm48_test_polish",
+        "path": "scripts/gm48_test_polish/gm48_test_polish.yy"
+      }
+    },
+    {
+      "id": {
         "name": "gm48_test_relay",
         "path": "scripts/gm48_test_relay/gm48_test_relay.yy"
       }

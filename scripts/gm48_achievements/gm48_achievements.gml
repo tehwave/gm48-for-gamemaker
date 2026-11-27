@@ -137,10 +137,12 @@ function GM48Achievements(_core) constructor {
     static _awarded = function(_uuid, _status, _data) {
         var _index = array_get_index(_pending, _uuid);
         if (_index >= 0) array_delete(_pending, _index, 1);
+        // A held award stays marked as held until it lands, so a retry after a failure
+        // doesn't show its toast a second time.
         var _hold_index = array_get_index(_from_hold, _uuid);
         var _was_held = _hold_index >= 0;
-        if (_was_held) array_delete(_from_hold, _hold_index, 1);
         if (_status == 200 || _status == 201 || _status == 409) {
+            if (_was_held) array_delete(_from_hold, _hold_index, 1);
             var _item = find(_uuid);
             if (_item >= 0) {
                 items[_item].earned = true;

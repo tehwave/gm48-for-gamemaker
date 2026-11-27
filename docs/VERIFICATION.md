@@ -16,6 +16,8 @@ What has actually been run, and where. GameMaker LTS 2026 (IDE 2026.0.0.16, runt
 | `gm48_test_held` | awards and best scores kept while signed out, sent once after sign-in, 409 dropped quietly |
 | `gm48_test_ui` | the menu label, toasts (timing, queue, the sign-in strip once), sign-in and leaderboard panels, input and mouse, sounds, reduced motion, layout at several GUI sizes and corners |
 | `gm48_test_ui_draw` | icon fallbacks, ordinals, key and button labels, addresses and codes |
+| `gm48_test_ui_review` | the closing key stays with the package; sign-in from the board returns to it |
+| `gm48_test_polish` | the heading setting, sign-out clearing loading, public requests after a cancelled sign-in, held awards across retries, restoring sign-ins, reduced-motion best scores, large icons, the leaderboard's safe margin, odd score text, font scales |
 | `gm48_test_relay_protocol` | frame encoding and decoding against byte fixtures from the relay's protocol |
 | `gm48_test_relay` | connect, HELLO, WELCOME, messages, joins and leaves, send rules, keepalive, timeouts |
 

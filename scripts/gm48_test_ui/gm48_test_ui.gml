@@ -64,7 +64,7 @@ function gm48_test_ui() {
     _client.achievements.award(_first);
     _ui.step();
     gm48_check(array_length(_ui.toasts) == 1 && _ui.toasts[0].strip && _ui.toasts[0].title == "First Flight", "a held award toasts with the strip");
-    gm48_check(_ui.toasts[0].duration == 8000 && _ui.toasts[0].icon_url == "https://gm48.test/s1.png", "the strip toast lasts 8 s and carries the icon");
+    gm48_check(_ui.toasts[0].duration == 8000 && _ui.toasts[0].icon_url == "https://gm48.test/l1.png", "the strip toast lasts 8 s and carries the icon");
     _client.achievements.award(_second);
     _ui.step();
     gm48_check(!_ui.toasts[1].strip && _ui.toasts[1].description == "Sign in to keep it", "only the first held award gets the strip");
@@ -202,7 +202,7 @@ function gm48_test_ui() {
     // Layout: the canvas at 1280x720, scaled and kept inside the margin elsewhere.
     var _layout = gm48_ui_layout(1280, 720, "top_right");
     gm48_check(_layout.scale == 1 && _layout.sign_in.x == 340 && _layout.sign_in.y == 60 && _layout.sign_in.w == 600, "the sign-in panel sits where the canvas has it");
-    gm48_check(_layout.leaderboard.x == 320 && _layout.leaderboard.w == 640 && _layout.leaderboard.y == 16, "the leaderboard sits where the canvas has it");
+    gm48_check(_layout.leaderboard.x == 320 && _layout.leaderboard.w == 640 && _layout.leaderboard.y == 40, "the leaderboard sits where the canvas has it");
     gm48_check(_layout.toast.x == 800 && _layout.toast.y == 40 && _layout.toast.w == 440, "the first toast slot is inside the margin");
     var _sizes = [[1920, 1080], [960, 540], [1280, 1024], [2560, 1080]];
     for (var _s = 0; _s < array_length(_sizes); ++_s) {

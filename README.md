@@ -104,7 +104,7 @@ Scores can be numbers or times like `"01:23"`, and you can pass a struct as a th
 
 ## Make It Your Own
 
-Turn on `ui.reduced_motion` to replace slides and pops with plain fades; tie it to your game's own accessibility setting. Set `ui.sound` to your own sound assets to play one when a pop-up appears, a prompt is chosen or a screen closes.
+Turn on `ui.reduced_motion` to replace slides and pops with plain fades; tie it to your game's own accessibility setting. Set `ui.leaderboard_heading` to rename the leaderboard screen ("Leaderboards" by default), and `ui.prompts` to rename its two prompts. Set `ui.sound` to your own sound assets to play one when a pop-up appears, a prompt is chosen or a screen closes.
 
 To draw everything yourself, set `ui.enabled` to `false`, copy `gm48_ui_draw` and `gm48_ui_theme` into your game under new names, and change what you like. Each drawing function says what it draws. The state to draw from is all public:
 

@@ -190,6 +190,8 @@ function GM48Leaderboards(_core) constructor {
             var _board = _boards[$ _keys[_i]];
             _board.rank = undefined;
             _board.you = undefined;
+            _board.loading = false; // a reply from the ended session is dropped, so nothing would clear these
+            _board.sending = false;
             for (var _r = 0; _r < array_length(_board.rows); ++_r) _board.rows[_r].is_you = false;
         }
     };

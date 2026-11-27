@@ -30,7 +30,7 @@ function gm48_test_catalog() {
     gm48_test_reply(_client, 200, gm48_test_catalog_reply());
     gm48_check(_client.catalog.loaded && _client.catalog.name == "Lantern Drift", "the catalog fills the game's name");
     var _achievement = _client.find_achievement("aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee");
-    gm48_check(is_struct(_achievement) && _achievement.name == "First Flight" && _achievement.icon_url == "https://gm48.test/s1.png", "find_achievement reads the catalog");
+    gm48_check(is_struct(_achievement) && _achievement.name == "First Flight" && _achievement.icon_url == "https://gm48.test/l1.png", "find_achievement reads the catalog");
     var _board = _client.find_leaderboard(3);
     gm48_check(is_struct(_board) && _board.name == "Fastest run" && _board.descending == false, "find_leaderboard reads the sort direction");
     gm48_check(is_undefined(_client.find_leaderboard(99)) && is_undefined(_client.find_achievement("nope")), "unknown ids are undefined");

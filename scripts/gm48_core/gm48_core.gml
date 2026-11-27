@@ -148,6 +148,7 @@ function GM48(_config) constructor {
         _reset_code();
         phase = "signed_out";
         message = "Sign-in cancelled.";
+        _pump(); // a public request (the catalog) may be waiting
     };
 
     /// Sign the player out and forget their tokens.
@@ -469,7 +470,7 @@ function GM48(_config) constructor {
                 uuid: _uuid,
                 name: string(gm48_field(_rows[_i], "name", "")),
                 description: string(gm48_field(_rows[_i], "description", "")),
-                icon_url: string(gm48_field(gm48_field(_rows[_i], "icons"), "small", "")),
+                icon_url: _icon_url(gm48_field(_rows[_i], "icons")),
             });
         }
         _rows = gm48_field(_game, "leaderboards", []);
@@ -482,6 +483,12 @@ function GM48(_config) constructor {
         }
         catalog = { loaded: true, failed: false, name: string(gm48_field(_game, "name", "")), achievements: _achievements, leaderboards: _leaderboards };
         if (is_struct(achievements)) achievements._on_catalog();
+    };
+
+    /// The large icon (sharp at toast size), or the small one when there is no large one.
+    static _icon_url = function(_icons) {
+        var _large = string(gm48_field(_icons, "large", ""));
+        return _large != "" ? _large : string(gm48_field(_icons, "small", ""));
     };
 
     static _emit = function(_event) {
@@ -530,6 +537,7 @@ function GM48(_config) constructor {
         user = { id: 0, name: "", avatar: "" };
         ready = false;
         phase = "signed_out";
+        _pump(); // a public request (the catalog, a page) may be waiting
     };
 
     /// Every module defines _on_signed_in, _on_signed_out, retry and _step. They are static

@@ -272,7 +272,7 @@ function gm48_ui_draw_leaderboard(_ui, _rect, _s) {
     gm48_ui_logo(_x, _y, 28 * _s, _s);
     _y += 46 * _s;
     gm48_ui_font("heading", _s);
-    gm48_ui_text(_x, _y, "High scores", GM48_UI_SECONDARY);
+    gm48_ui_text(_x, _y, variable_struct_exists(_ui.config, "leaderboard_heading") ? _ui.config.leaderboard_heading : "Leaderboards", GM48_UI_SECONDARY);
     _y += 52 * _s;
 
     if (!is_struct(_client.leaderboards)) return;
@@ -280,13 +280,7 @@ function gm48_ui_draw_leaderboard(_ui, _rect, _s) {
 
     if (_client.ready) {
         if (is_struct(_board.you) && !is_undefined(_board.rank)) {
-            var _value = _board.you.value;
-            if (is_struct(_ui.best_flash) && _ui.best_flash.id == _ui.board_id) {
-                // A new best counts up to its value.
-                var _from = gm48_score_number(_ui.best_flash.from), _to = gm48_score_number(_ui.best_flash.to);
-                var _t = gm48_ui_ease_out(_ui.progress(_ui.best_flash.born, 600));
-                if (!is_undefined(_from) && !is_undefined(_to) && is_real(_ui.best_flash.to)) _value = string(round(lerp(_from, _to, _t)));
-            }
+            var _value = gm48_ui_best_value(_ui, _board.you.value); // a new best counts up
             gm48_ui_font("body", _s);
             gm48_ui_text(_x, _y, "Your best is " + string(_value) + ", " + gm48_ui_ordinal(_board.rank) + " on this board.", GM48_UI_MUTED);
         }
@@ -307,7 +301,7 @@ function gm48_ui_draw_leaderboard(_ui, _rect, _s) {
     }
 
     // Header row.
-    var _row_h = 40 * _s;
+    var _row_h = 36 * _s;
     gm48_ui_box(_x, _y, _w, _row_h * 9 + 10 * _s, 8 * _s, GM48_UI_CANVAS, GM48_UI_HAIRLINE);
     draw_set_colour(GM48_UI_STRIP);
     draw_rectangle(_x + 1, _y + 1, _x + _w - 1, _y + _row_h, false);
@@ -377,11 +371,7 @@ function gm48_ui_draw_leaderboard(_ui, _rect, _s) {
             gm48_ui_box(_pill_x, _ry + _row_h / 2 - 10 * _s, _pill_w, 20 * _s, 10 * _s, GM48_UI_SECONDARY);
             gm48_ui_text(_pill_x + _pill_w / 2, _ry + _row_h / 2, "YOU", GM48_UI_CANVAS, fa_center, fa_middle);
         }
-        var _shown = _row.value;
-        if (_you && is_struct(_ui.best_flash) && _ui.best_flash.id == _ui.board_id) {
-            var _from = gm48_score_number(_ui.best_flash.from), _to = gm48_score_number(_ui.best_flash.to);
-            if (!is_undefined(_from) && !is_undefined(_to) && is_real(_ui.best_flash.to)) _shown = string(round(lerp(_from, _to, gm48_ui_ease_out(_ui.progress(_ui.best_flash.born, 600)))));
-        }
+        var _shown = _you ? gm48_ui_best_value(_ui, _row.value) : _row.value;
         gm48_ui_font(_you ? "title" : "body", _you ? _s * 0.8 : _s);
         gm48_ui_text(_x + _w - 14 * _s + _slide, _ry + _row_h / 2, _shown, GM48_UI_TEXT, fa_right, fa_middle);
     }
