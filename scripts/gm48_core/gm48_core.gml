@@ -28,7 +28,7 @@
 #macro GM48_EVENT_BYTES "bytes"                 // { from, player, buffer, size }
 #macro GM48_EVENT_MATCHES "matches"             // { matches }
 
-/// @param {Struct} _config The struct from gm48_config().
+/// @param {Struct} _config The struct from gm48_settings().
 function GM48(_config) constructor {
     config = _config;
 
@@ -124,6 +124,7 @@ function GM48(_config) constructor {
     /// @param {String} _key
     /// @param {String} _text
     /// @return {Bool} True the first time the key is seen.
+    // Task 7 adds the on-screen notice here.
     static _problem = function(_key, _text) {
         for (var _i = 0; _i < array_length(problems); ++_i) {
             if (problems[_i].key == _key) return false;

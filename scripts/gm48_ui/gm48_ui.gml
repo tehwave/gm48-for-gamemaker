@@ -1,5 +1,5 @@
 /// The package's own screens: the sign-in panel, achievement toasts and the leaderboard.
-/// global.gm48.ui exists when gm48_config().ui.enabled is true (the default). obj_gm48
+/// global.gm48.ui exists when gm48_settings().ui.enabled is true (the default). obj_gm48
 /// steps it and draws it in Draw GUI, so you only call:
 ///
 ///   label = global.gm48.ui.account_label();   // your menu item's text
@@ -321,7 +321,7 @@ function GM48UI(_core) constructor {
 
 /// The keys and buttons the screens listen to. Keyboard: Enter, Esc, Left, Right and your
 /// sign-in key (F1 by default). Gamepad: A, B, LB/RB or the d-pad, and View (Select).
-/// @param {Struct} _config gm48_config().ui
+/// @param {Struct} _config gm48_settings().ui
 function gm48_ui_default_input(_config) {
     return {
         sign_in_key: _config.sign_in_key,

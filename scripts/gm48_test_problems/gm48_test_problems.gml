@@ -34,4 +34,26 @@ function gm48_test_problems() {
     _later.start();
     gm48_check(!_later.ready && _later.phase == "signed_out" && global.gm48_test_deleted, "a sign-in without a new module's permission is not restored");
     gm48_check(_later.message == "This game now has leaderboards. Sign in again to keep your scores.", "the player is told why");
+
+    // A saved sign-in that covers every enabled module is restored.
+    var _same = gm48_test_client({ leaderboards: true, achievements: true, multiplayer: false });
+    _same._is_browser = function() { return false; };
+    _same._load_tokens = function() { return { access_token: "a", refresh_token: "r", expires_at: 0, user_id: 7, name: "Ada", scopes: "me leaderboards achievements" }; };
+    _same.start();
+    gm48_test_reply(_same, 200, gm48_test_catalog_reply());
+    gm48_check(_same.phase == "loading_profile" && gm48_test_last_sent().url == "https://gm48.test/api/v4/user/me", "a sign-in covering every enabled module is restored");
+
+    // The ids and offline sentences.
+    var _noids = gm48_test_client();
+    _noids.config.client_id = "";
+    global.gm48_test_log = [];
+    _noids._log = function(_line) { array_push(global.gm48_test_log, _line); };
+    _noids.start();
+    gm48_check(global.gm48_test_log[0] == "[gm48] gm48_game has no Game ID or Client ID. Copy the setup block from your game's GameMaker page on gm48.net again.", "missing ids are said in plain words");
+    var _off = gm48_test_client();
+    global.gm48_test_log = [];
+    _off._log = function(_line) { array_push(global.gm48_test_log, _line); };
+    _off.start();
+    gm48_test_reply(_off, 0, "");
+    gm48_check(global.gm48_test_log[0] == "[gm48] Could not reach https://gm48.test. Your game keeps working, and gm48 tries again when the player signs in.", "an unreachable site is said in plain words");
 }

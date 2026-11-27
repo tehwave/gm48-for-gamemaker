@@ -6,8 +6,10 @@
 #
 # usage: tools/live-test.sh <gm48.net checkout> <gm48-game-relay checkout> <records.json>
 #
+# The local site must be served over https: the package refuses a base_url without it.
+#
 # records.json holds the local test records:
-#   {"base_url":"http://gm48-plugin.test","game_id":1,"client_id":"…","leaderboard_id":1,
+#   {"base_url":"https://gm48.test","game_id":1,"client_id":"…","leaderboard_id":1,
 #    "achievement_uuid":"…","held_uuid":"…","host_id":1,"peer_id":2,"host_name":"Live Check Host"}
 #
 # Each sign-in code is approved directly in the local database for the matching test user,
