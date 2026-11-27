@@ -6,10 +6,10 @@ function gm48_test_held() {
     var _sent;
     var _modules = { leaderboards: true, achievements: true, multiplayer: false };
 
-    // Before the catalog loads nothing can be checked, so nothing is held.
+    // Before the catalog loads nothing can be checked, so the call waits and nothing is held.
     var _client = gm48_test_client(_modules);
-    gm48_check(!_client.achievements.award(_first) && array_length(_client.achievements.held()) == 0, "an award before the catalog loads is not held");
-    gm48_check(!_client.leaderboards.submit(3, 100) && array_length(_client.leaderboards.held()) == 0, "a score before the catalog loads is not held");
+    gm48_check(_client.achievements.award(_first) && array_length(_client.achievements.held()) == 0, "an award before the catalog loads waits, not held");
+    gm48_check(_client.leaderboards.submit(3, 100) && array_length(_client.leaderboards.held()) == 0, "a score before the catalog loads waits, not held");
     _client.dispose();
 
     _client = gm48_test_client_with_catalog(_modules);
@@ -77,4 +77,39 @@ function gm48_test_held() {
     _client.clear_held();
     gm48_check(array_length(_client.achievements.held()) == 0 && array_length(_client.leaderboards.held()) == 0, "clear_held empties both lists");
     _client.dispose();
+
+    // Names, early calls that wait, and unknown names said.
+    var _early = gm48_test_client({ leaderboards: true, achievements: true, multiplayer: false }); // no catalog yet
+    _early.ui._now = function() { return global.gm48_fake_time; };
+    _early.start(); // queues the catalog request; nothing answers it yet
+    gm48_check(_early.achievements.award("First Flight"), "an award by name before the catalog waits");
+    gm48_check(_early.leaderboards.submit("fastest  RUN", 1200), "a score by name before the catalog waits, any case and spacing");
+    _early.achievements.award("first flight");
+    gm48_test_reply(_early, 200, gm48_test_catalog_reply());
+    gm48_check(array_length(_early.achievements.held()) == 1 && array_length(_early.ui.toasts) == 1, "held award made before the catalog shows its toast once");
+    gm48_check(array_length(_early.leaderboards.held()) == 1 && _early.leaderboards.held()[0].value == 1200 && _early.leaderboards.held()[0].id == 3, "the waiting score is held under the board's ID once the catalog lands");
+    gm48_check(_early.achievements.held()[0] == "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee", "a name resolves to its UUID");
+
+    var _offline = gm48_test_client({ leaderboards: true, achievements: true, multiplayer: false });
+    _offline.start();
+    _offline.achievements.award("aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee");
+    gm48_test_reply(_offline, 0, "");
+    _offline.retry();
+    gm48_test_reply(_offline, 200, gm48_test_catalog_reply());
+    gm48_check(array_length(_offline.achievements.held()) == 1, "early calls survive a failed catalog");
+
+    var _wrong = gm48_test_client_with_catalog({ leaderboards: true, achievements: true, multiplayer: false });
+    global.gm48_test_log = [];
+    _wrong._log = function(_line) { array_push(global.gm48_test_log, _line); };
+    gm48_check(!_wrong.achievements.award("First Fligt") && global.gm48_test_log[0] == "[gm48] gm48_award: there's no achievement called \"First Fligt\". This game's achievements are: First Flight, Night Owl.", "an unknown name lists the real ones");
+    gm48_check(!_wrong.leaderboards.submit(99, 5) && array_length(_wrong.problems) == 2, "an unknown board is said");
+    gm48_check(_wrong.leaderboards.submit("3", 5) && _wrong.leaderboards.submit(3, 6), "a board's ID works as a number or digits");
+    gm48_check(gm48_name_key("  First \t Flight ") == "first flight", "names match ignoring case and runs of spaces");
+    gm48_check(_wrong.achievement_names()[1] == "Night Owl" && _wrong.leaderboard_names()[0] == "Fastest run", "names are listed in catalog order");
+    gm48_check(_wrong.find_leaderboard("FASTEST run").id == 3 && _wrong.find_leaderboard(3).id == 3 && _wrong.find_achievement("night  owl").uuid == _second, "find_* accept names, IDs and UUIDs");
+    _wrong.ui.show_leaderboard("Fastest run");
+    gm48_check(_wrong.ui.panel == "leaderboard" && _wrong.ui.board_id == 3, "show_leaderboard takes a name");
+    _wrong.ui.close();
+    _wrong.ui.show_leaderboard("Slowest run");
+    gm48_check(_wrong.ui.panel == "none" && string_pos("gm48_show_leaderboard: there's no leaderboard called \"Slowest run\". This game's leaderboards are: Fastest run.", global.gm48_test_log[array_length(global.gm48_test_log) - 1]) > 0, "an unknown board is not opened and is said");
 }

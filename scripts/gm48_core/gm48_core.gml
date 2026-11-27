@@ -153,24 +153,64 @@ function GM48(_config) constructor {
         return ready ? _request(_job) : _request_public(_job);
     };
 
-    /// An achievement from the catalog by UUID, or undefined.
-    /// @param {String} _uuid
+    /// An achievement from the catalog by name or UUID, or undefined.
+    /// @param {String} _key
     /// @return {Struct|Undefined} { uuid, name, description, icon_url }
-    static find_achievement = function(_uuid) {
+    static find_achievement = function(_key) {
+        var _name = gm48_name_key(_key);
+        var _uuid = string_lower(string(_key));
         for (var _i = 0; _i < array_length(catalog.achievements); ++_i) {
-            if (catalog.achievements[_i].uuid == _uuid) return catalog.achievements[_i];
+            if (string_lower(catalog.achievements[_i].uuid) == _uuid) return catalog.achievements[_i];
+        }
+        for (var _i = 0; _i < array_length(catalog.achievements); ++_i) {
+            if (gm48_name_key(catalog.achievements[_i].name) == _name) return catalog.achievements[_i];
         }
         return undefined;
     };
 
-    /// A leaderboard from the catalog by ID, or undefined.
-    /// @param {Real} _id
+    /// A leaderboard from the catalog by name or ID (a number, or digits in a string), or undefined.
+    /// @param {String|Real} _key
     /// @return {Struct|Undefined} { id, name, descending }
-    static find_leaderboard = function(_id) {
+    static find_leaderboard = function(_key) {
+        if (is_string(_key)) {
+            var _name = gm48_name_key(_key);
+            for (var _i = 0; _i < array_length(catalog.leaderboards); ++_i) {
+                if (gm48_name_key(catalog.leaderboards[_i].name) == _name) return catalog.leaderboards[_i];
+            }
+            if (!gm48_digits(_name)) return undefined;
+            _key = real(_name);
+        }
+        if (!is_numeric(_key)) return undefined;
         for (var _i = 0; _i < array_length(catalog.leaderboards); ++_i) {
-            if (catalog.leaderboards[_i].id == _id) return catalog.leaderboards[_i];
+            if (catalog.leaderboards[_i].id == _key) return catalog.leaderboards[_i];
         }
         return undefined;
+    };
+
+    /// The names of this game's achievements on gm48.net, in catalog order.
+    /// @return {Array<String>}
+    static achievement_names = function() {
+        var _names = [];
+        for (var _i = 0; _i < array_length(catalog.achievements); ++_i) array_push(_names, catalog.achievements[_i].name);
+        return _names;
+    };
+
+    /// The names of this game's leaderboards on gm48.net, in catalog order.
+    /// @return {Array<String>}
+    static leaderboard_names = function() {
+        var _names = [];
+        for (var _i = 0; _i < array_length(catalog.leaderboards); ++_i) array_push(_names, catalog.leaderboards[_i].name);
+        return _names;
+    };
+
+    /// Say a name that isn't in the catalog, with the game's real names.
+    /// @param {String} _call "gm48_award", "gm48_submit_score" or "gm48_show_leaderboard"
+    /// @param {String} _kind "achievement" or "leaderboard"
+    /// @param {Any} _key
+    static _unknown_name = function(_call, _kind, _key) {
+        var _names = _kind == "achievement" ? achievement_names() : leaderboard_names();
+        var _list = array_length(_names) == 0 ? "This game has no " + _kind + "s on gm48.net yet." : "This game's " + _kind + "s are: " + string_join_ext(", ", _names) + ".";
+        return _problem((_kind == "achievement" ? "award:" : "board:") + gm48_name_key(_key), _call + ": there's no " + _kind + " called \"" + string(_key) + "\". " + _list);
     };
 
     /// Forget awards and scores made while signed out, before they are sent. Call it when
@@ -557,6 +597,8 @@ function GM48(_config) constructor {
         }
         catalog = { loaded: true, failed: false, name: string(gm48_field(_game, "name", "")), achievements: _achievements, leaderboards: _leaderboards };
         if (is_struct(achievements)) achievements._on_catalog();
+        if (is_struct(leaderboards)) leaderboards._on_catalog();
+        if (is_struct(ui)) ui._on_catalog();
         _emit({ type: GM48_EVENT_CATALOG, loaded: true, failed: false });
     };
 

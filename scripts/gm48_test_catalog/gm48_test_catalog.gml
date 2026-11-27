@@ -73,7 +73,6 @@ function gm48_test_catalog() {
     var _catalog_sent = undefined;
     for (var _i = 0; _i < array_length(global.gm48_sent); ++_i) if (global.gm48_sent[_i].url == "https://gm48.test/api/v4/games/12") _catalog_sent = global.gm48_sent[_i];
     gm48_check(gm48_test_last_sent().url == "https://gm48.test/api/v4/games/12" && gm48_test_last_sent().headers[$ "Authorization"] == "Bearer access-1", "signing in loads a failed catalog again, with the player's token");
-    gm48_check(!_client.achievements.award("aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee") && _client.last_error == "Achievements are still loading from gm48.net.", "an award before the catalog says why it waits");
     gm48_test_reply(_client, 200, gm48_test_catalog_reply());
     gm48_check(_client.catalog.loaded && !_client.catalog.failed, "the catalog loads after sign-in");
     gm48_test_reply(_client, 200, { data: [] });

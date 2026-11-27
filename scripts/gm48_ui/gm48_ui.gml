@@ -28,6 +28,7 @@ function GM48UI(_core) constructor {
     _strip_shown = false;   // only the first signed-out award in a session gets the strip
     _strip_session = -1;    // the client's session_generation when the strip was shown
     _gap_until = 0;
+    _waiting_board = undefined; // a leaderboard asked for by name before the catalog loaded
     _return_board = -1;     // reopen this board after signing in from it
     _page_born = 0;
     _page_direction = 0;
@@ -71,9 +72,25 @@ function GM48UI(_core) constructor {
         if (_client.phase == "signed_out") _client.sign_in();
     };
 
-    /// Open a leaderboard, on the signed-in player's page (page 1 when signed out).
-    /// @param {Real} _id The leaderboard ID from your game's dashboard.
-    static show_leaderboard = function(_id) {
+    /// Open a leaderboard, on the signed-in player's page (page 1 when signed out). Before the
+    /// catalog loads, a name waits and opens once it has.
+    /// @param {String|Real} _board The leaderboard's name as on gm48.net, or its ID.
+    static show_leaderboard = function(_board) {
+        var _id = _board;
+        if (_client.catalog.loaded) {
+            var _found = _client.find_leaderboard(_board);
+            if (!is_struct(_found)) {
+                _client._unknown_name("gm48_show_leaderboard", "leaderboard", _board);
+                return;
+            }
+            _id = _found.id;
+        } else if (is_string(_board)) {
+            if (!gm48_digits(gm48_name_key(_board))) {
+                _waiting_board = _board; // a name can't be found before the catalog loads
+                return;
+            }
+            _id = real(gm48_name_key(_board));
+        }
         _open("leaderboard");
         board_id = _id;
         if (is_struct(_client.leaderboards)) _client.leaderboards.load_page(_id, _client.ready ? "me" : 1);
@@ -169,6 +186,14 @@ function GM48UI(_core) constructor {
     #endregion
 
     #region For the core
+
+    /// The catalog arrived: open the leaderboard that was asked for by name before it did.
+    static _on_catalog = function() {
+        if (is_undefined(_waiting_board)) return;
+        var _board = _waiting_board;
+        _waiting_board = undefined;
+        show_leaderboard(_board);
+    };
 
     /// The core passes every award and score event here before any listener.
     static _on_event = function(_event) {

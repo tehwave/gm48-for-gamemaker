@@ -1,9 +1,9 @@
 /// Achievements for global.gm48. Turn on modules.achievements in gm48_game.
 ///
-/// Call award(uuid) from gameplay when the condition is met; it is safe to call every Step
+/// Call award("Name") (or the UUID) from gameplay when the condition is met; it is safe to call every Step
 /// while the condition stays true. Show earned(uuid) only after the server confirms it.
 /// items lists every achievement from global.gm48.catalog: uuid, name, description, earned.
-/// Copy each achievement's UUID from your game's dashboard on gm48.net.
+/// Use the name as it is on your game's gm48.net page; case and spacing do not matter.
 ///
 /// @param {Struct.GM48} _core
 function GM48Achievements(_core) constructor {
@@ -13,6 +13,7 @@ function GM48Achievements(_core) constructor {
     _failed = [];
     _held = [];      // awarded while signed out, sent after sign-in
     _from_hold = []; // sent from _held, so the confirmation is not a new moment
+    _early = [];     // awarded by name before the catalog loaded, replayed when it arrives
     _loading = false;
     _retry_after = 0;
 
@@ -61,29 +62,37 @@ function GM48Achievements(_core) constructor {
         return _loading;
     };
 
-    /// Award an achievement to the signed-in player. Returns true when it is earned or on its way.
+    /// Award an achievement to the signed-in player. Pass its name as on gm48.net, or its UUID.
+    /// Returns true when it is earned, on its way, or waiting for the catalog to load.
     /// Failures wait for retry(), so a Step event cannot send a failing award every frame.
-    /// @param {String} _uuid
-    static award = function(_uuid) {
+    /// @param {String} _achievement
+    static award = function(_achievement) {
+        var _key = string(_achievement);
         if (!_client.catalog.loaded) {
-            if (_client.ready) _client.last_error = "Achievements are still loading from gm48.net.";
+            // Wait for the catalog, once per achievement: it can't be told which one this is yet.
+            var _wanted = gm48_name_key(_key);
+            for (var _i = 0; _i < array_length(_early); ++_i) {
+                if (gm48_name_key(_early[_i]) == _wanted) return true;
+            }
+            array_push(_early, _key);
+            return true;
+        }
+        var _found = _client.find_achievement(_key);
+        if (!is_struct(_found)) {
+            _client._unknown_name("gm48_award", "achievement", _key);
             return false;
         }
+        var _uuid = _found.uuid;
         if (!_client.ready) {
             // Signed out: keep it for this session and send it once the player signs in.
-            if (find(_uuid) < 0) return false;
             if (!array_contains(_held, _uuid)) {
                 array_push(_held, _uuid);
-                _client._emit({ type: GM48_EVENT_EARNED, uuid: _uuid, name: items[find(_uuid)].name, held: true, from_hold: false });
+                _client._emit({ type: GM48_EVENT_EARNED, uuid: _uuid, name: _found.name, held: true, from_hold: false });
             }
             return true;
         }
         if (earned(_uuid) || pending(_uuid)) return true;
         if (failed(_uuid)) return false;
-        if (find(_uuid) < 0) {
-            _fail(_uuid, "That achievement UUID isn't in this game. Copy it from your game's dashboard on gm48.net.");
-            return false;
-        }
         var _owner = self;
         var _queued = _client._request({
             kind: "achievement_award", method: "POST", path: "game-achievements/" + _uuid + "/award",
@@ -117,6 +126,9 @@ function GM48Achievements(_core) constructor {
             });
         }
         items = _items;
+        var _waiting = _early;
+        _early = [];
+        for (var _i = 0; _i < array_length(_waiting); ++_i) award(_waiting[_i]);
     };
 
     static _owned = function(_status, _data) {

@@ -6,7 +6,7 @@
 ///   even when it is on another page, or undefined); loading, sending, failed, and note (a
 ///   sentence to show the player, or "").
 /// Pages load without a sign-in. The leaderboard ID is on your game's dashboard on gm48.net.
-/// global.gm48.ui.show_leaderboard(id) draws all of this for you.
+/// global.gm48.ui.show_leaderboard("Name") draws all of this for you.
 ///
 /// @param {Struct.GM48} _core
 function GM48Leaderboards(_core) constructor {
@@ -14,6 +14,7 @@ function GM48Leaderboards(_core) constructor {
     _boards = {};
     _from_hold = false; // the next submit comes from _held
     _held = []; // [{ id, value, meta }] the best score per board made while signed out
+    _early = []; // [{ key, value, meta }] scores made before the catalog loaded, replayed when it arrives
 
     /// The state of one leaderboard. Safe to call every frame.
     /// @param {Real} _id
@@ -47,28 +48,56 @@ function GM48Leaderboards(_core) constructor {
         return _client.ready ? _client._request(_job) : _client._request_public(_job);
     };
 
-    /// Submit a score for the signed-in player. A value can be a number or text such as a
-    /// time ("01:23"). Meta is an optional struct saved with the score.
-    /// @param {Real} _id
+    /// Submit a score for the signed-in player. _board is the leaderboard's name as on
+    /// gm48.net, or its ID. A value can be a number or text such as a time ("01:23"). Meta is
+    /// an optional struct saved with the score. Before the catalog loads, the latest score per
+    /// board waits and is sent when it arrives.
+    /// @param {String|Real} _board
     /// @param {Real|String} _value
     /// @param {Struct|Undefined} [_meta]
-    static submit = function(_id, _value, _meta = undefined) {
+    static submit = function(_board, _value, _meta = undefined) {
+        var _was_held = _from_hold;
+        _from_hold = false;
+        if (!_client.catalog.loaded) {
+            var _wanted = gm48_name_key(_board);
+            var _entry = { key: _board, value: _value, meta: _meta };
+            for (var _i = 0; _i < array_length(_early); ++_i) {
+                if (gm48_name_key(_early[_i].key) == _wanted) {
+                    _early[_i] = _entry;
+                    return true;
+                }
+            }
+            array_push(_early, _entry);
+            return true;
+        }
+        var _found = _client.find_leaderboard(_board);
+        if (!is_struct(_found)) {
+            _client._unknown_name("gm48_submit_score", "leaderboard", _board);
+            return false;
+        }
+        var _id = _found.id;
         if (!_client.ready) return _hold(_id, _value, _meta);
         var _owner = self; // a struct literal's self is the literal, not this module
         var _body = "value=" + gm48_url_encode(string(_value));
         if (is_struct(_meta)) _body += "&meta=" + gm48_url_encode(json_stringify(_meta));
-        var _board = board(_id);
+        var _state = board(_id);
         var _queued = _client._request({
             kind: "leaderboard_submit", method: "POST", path: "leaderboards/" + string(_id) + "/scores", body: _body, content_type: "form",
-            done: method({ owner: _owner, id: _id, value: _value, from_hold: _from_hold }, function(_status, _data, _text) { owner._submitted(id, _status, _data, value, from_hold); }),
+            done: method({ owner: _owner, id: _id, value: _value, from_hold: _was_held }, function(_status, _data, _text) { owner._submitted(id, _status, _data, value, from_hold); }),
         });
-        _from_hold = false;
         if (_queued) {
-            _board.sending = true;
-            _board.failed = false;
-            _board.note = "";
+            _state.sending = true;
+            _state.failed = false;
+            _state.note = "";
         }
         return _queued;
+    };
+
+    /// The catalog arrived: send the scores made before it did.
+    static _on_catalog = function() {
+        var _waiting = _early;
+        _early = [];
+        for (var _i = 0; _i < array_length(_waiting); ++_i) submit(_waiting[_i].key, _waiting[_i].value, _waiting[_i].meta);
     };
 
     static _loaded = function(_id, _status, _data, _for_you) {

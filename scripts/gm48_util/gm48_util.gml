@@ -110,3 +110,34 @@ function gm48_field(_struct, _name, _fallback = undefined) {
 function gm48_is_browser_platform(_os_browser, _os_type) {
     return _os_browser != browser_not_a_browser || _os_type == os_gxgames || _os_type == os_operagx;
 }
+
+/// A name as it is compared: lower case, trimmed, every run of whitespace one space. Names on
+/// gm48.net match this way, so "fastest  RUN" finds "Fastest run".
+/// @param {Any} _text
+/// @return {String}
+function gm48_name_key(_text) {
+    var _out = "", _space = false;
+    var _source = string_lower(string(_text));
+    for (var _i = 1; _i <= string_length(_source); ++_i) {
+        var _char = string_char_at(_source, _i);
+        if (ord(_char) <= 32 || ord(_char) == 160) {
+            _space = _out != "";
+        } else {
+            if (_space) _out += " ";
+            _space = false;
+            _out += _char;
+        }
+    }
+    return _out;
+}
+
+/// Whether a string is one or more digits, such as a leaderboard ID typed as text.
+/// @param {String} _text
+/// @return {Bool}
+function gm48_digits(_text) {
+    if (!is_string(_text) || _text == "" || string_length(_text) > 15) return false;
+    for (var _i = 1; _i <= string_length(_text); ++_i) {
+        if (string_pos(string_char_at(_text, _i), "0123456789") == 0) return false;
+    }
+    return true;
+}

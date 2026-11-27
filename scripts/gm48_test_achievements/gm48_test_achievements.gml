@@ -5,7 +5,7 @@ function gm48_test_achievements() {
     var _client = gm48_test_client({ leaderboards: false, achievements: true, multiplayer: false });
     var _achievements = _client.achievements;
     gm48_check(is_struct(_achievements), "the achievements module exists when turned on");
-    gm48_check(!_achievements.award(_uuid) && !_achievements.earned(_uuid), "nothing is awarded before the catalog loads");
+    gm48_check(_achievements.award(_uuid) && !_achievements.earned(_uuid), "an award before the catalog waits, unearned");
     _client.load_catalog();
     gm48_test_reply(_client, 200, gm48_test_catalog_reply());
     gm48_check(array_length(_achievements.items) == 2 && _achievements.items[0].name == "First Flight" && !_achievements.earned(_uuid), "items come from the catalog");
@@ -61,8 +61,9 @@ function gm48_test_achievements() {
 
     // Unknown achievements.
     var _unknown = "cccccccc-bbbb-4ccc-8ddd-eeeeeeeeeeee";
-    gm48_check(!_achievements.award(_unknown) && _achievements.failed(_unknown), "an unknown UUID fails without a request");
-    gm48_check(string_pos("dashboard", _client.last_error) > 0, "an unknown UUID points at the dashboard");
+    _count = array_length(global.gm48_sent);
+    gm48_check(!_achievements.award(_unknown) && array_length(global.gm48_sent) == _count, "an unknown UUID fails without a request");
+    gm48_check(array_length(_client.problems) >= 1 && string_pos("First Flight, Night Owl", _client.problems[array_length(_client.problems) - 1].text) > 0, "an unknown UUID is said with the real names");
 
     // Signing out forgets what the player earned; the catalog stays.
     _client.sign_out();
