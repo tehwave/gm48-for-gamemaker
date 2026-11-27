@@ -1,6 +1,6 @@
 /// gm48.net for GameMaker: the client that obj_gm48 creates as global.gm48.
 ///
-/// START HERE: fill in gm48_config, put obj_gm48 first in your first room, then use
+/// START HERE: paste your setup block into a script named gm48_game, put obj_gm48 first in your first room, then use
 /// global.gm48 from your own objects. Every call returns at once; replies arrive in
 /// obj_gm48's Async events, so your game keeps running while gm48.net answers.
 ///
@@ -45,11 +45,14 @@ function GM48(_config) constructor {
     // achievements: [{ uuid, name, description, icon_url }], leaderboards: [{ id, name, descending }].
     catalog = { loaded: false, failed: false, name: "", achievements: [], leaderboards: [] };
 
+    // Setup problems said so far: [{ key, text, at }]. Each is logged once.
+    problems = [];
+
     // Listeners added with on(): [{ handle, type, fn }].
     _listeners = [];
     _next_handle = 1;
 
-    // Modules, each undefined unless turned on in gm48_config().modules.
+    // Modules, each undefined unless turned on in gm48_game().modules.
     leaderboards = undefined;
     achievements = undefined;
     multiplayer = undefined;
@@ -74,6 +77,9 @@ function GM48(_config) constructor {
     _now = function() {
         return current_time;
     };
+    _log = function(_line) {
+        show_debug_message(_line);
+    };
     _open_url = function(_url) {
         url_open(_url);
     };
@@ -91,9 +97,45 @@ function GM48(_config) constructor {
 
     /// Restore a saved sign-in (desktop builds). obj_gm48 calls this once.
     static start = function() {
-        load_catalog();
+        if (!config.has_game_script) {
+            _problem("game_script", "Create a script named gm48_game and paste the setup block from your game's GameMaker page on gm48.net into it.");
+        } else {
+            if (config.game_id <= 0 || config.client_id == "") _problem("ids", "gm48_game has no Game ID or Client ID. Copy the setup block from your game's GameMaker page on gm48.net again.");
+            if (!_has_https(config.base_url)) _problem("base_url", "base_url in gm48_game must start with https://.");
+        }
+        if (config.game_id > 0) load_catalog();
         var _saved = _load_tokens();
-        if (!is_undefined(_saved)) _restore(_saved);
+        if (is_undefined(_saved)) return;
+        // A sign-in saved before a module was turned on lacks that module's permission.
+        var _wanted = [["leaderboards", "scores"], ["achievements", "achievements"], ["multiplayer", "place"]];
+        var _saved_scopes = " " + _saved.scopes + " ";
+        for (var _i = 0; _i < array_length(_wanted); ++_i) {
+            if (config.modules[$ _wanted[_i][0]] && string_pos(" " + _wanted[_i][0] + " ", _saved_scopes) == 0) {
+                _delete_tokens();
+                message = "This game now has " + _wanted[_i][0] + ". Sign in again to keep your " + _wanted[_i][1] + ".";
+                return;
+            }
+        }
+        _restore(_saved);
+    };
+
+    /// Say a setup problem once, in plain words: in the log, and as a failed event. A key
+    /// already said does nothing, so a call every Step logs a single line.
+    /// @param {String} _key
+    /// @param {String} _text
+    /// @return {Bool} True the first time the key is seen.
+    static _problem = function(_key, _text) {
+        for (var _i = 0; _i < array_length(problems); ++_i) {
+            if (problems[_i].key == _key) return false;
+        }
+        array_push(problems, { key: _key, text: _text, at: _now() });
+        _log("[gm48] " + _text);
+        _emit({ type: GM48_EVENT_FAILED, feature: "setup", id: _key, reason: _text });
+        return true;
+    };
+
+    static _has_https = function(_url) {
+        return string_pos("https://", _url) == 1;
     };
 
     /// Load the game's achievements and leaderboards from gm48.net. start() calls this, and
@@ -141,11 +183,11 @@ function GM48(_config) constructor {
     static sign_in = function() {
         if (phase != "signed_out") return false;
         if (config.game_id <= 0 || config.client_id == "") {
-            _fail_sign_in("Fill in your Game ID and Client ID in gm48_config.");
+            _fail_sign_in("gm48_game has no Game ID or Client ID. Copy the setup block from your game's GameMaker page on gm48.net again.");
             return false;
         }
-        if (string_pos("https://", config.base_url) != 1 && string_pos("http://", config.base_url) != 1) {
-            _fail_sign_in("Set base_url in gm48_config to the gm48.net address.");
+        if (!_has_https(config.base_url)) {
+            _fail_sign_in("base_url in gm48_game must start with https://.");
             return false;
         }
         last_error = "";
@@ -345,7 +387,7 @@ function GM48(_config) constructor {
             // Browser builds get error replies without a body: a 401 here is invalid_client.
             if (_error == "" && _status == 401) _error = "invalid_client";
             _fail_sign_in(_error == "invalid_client"
-                ? "This build is not set up for gm48.net sign-in. Check the client ID in gm48_config."
+                ? "This build is not set up for gm48.net sign-in. Check the client ID in gm48_game."
                 : "Could not reach gm48.net. Check your connection and try again.");
             return;
         }
@@ -482,6 +524,13 @@ function GM48(_config) constructor {
         if (_status != 200 || !is_struct(_game)) {
             catalog.failed = true;
             last_error = "Could not load this game from gm48.net.";
+            if (_status == 404) {
+                _problem("catalog_404", "Game ID " + string(config.game_id) + " isn't on gm48.net. Copy the setup block from your game's GameMaker page again.");
+            } else if (_status <= 0) {
+                _problem("catalog_offline", "Could not reach " + config.base_url + ". Your game keeps working, and gm48 tries again when the player signs in.");
+            } else {
+                _problem("catalog_other", "gm48.net could not load this game (" + string(_status) + "). It tries again when the player signs in.");
+            }
             _emit({ type: GM48_EVENT_CATALOG, loaded: false, failed: true });
             return;
         }
@@ -522,6 +571,11 @@ function GM48(_config) constructor {
     /// @param {Function} _fn Called with the event struct, which has a type and the fields of that event.
     /// @return {Real} A handle for off().
     static on = function(_type, _fn) {
+        var _known = [GM48_EVENT_EARNED, GM48_EVENT_SCORED, GM48_EVENT_FAILED, GM48_EVENT_SIGNED_IN, GM48_EVENT_SIGNED_OUT, GM48_EVENT_CATALOG, GM48_EVENT_OPENED, GM48_EVENT_CLOSED, GM48_EVENT_MATCH_JOINED, GM48_EVENT_PLAYER_JOINED, GM48_EVENT_PLAYER_LEFT, GM48_EVENT_MATCH_STARTED, GM48_EVENT_MATCH_ENDED, GM48_EVENT_MESSAGE, GM48_EVENT_BYTES, GM48_EVENT_MATCHES];
+        if (!is_string(_type) || array_get_index(_known, _type) < 0) {
+            _problem("event:" + string(_type), "gm48_on: there's no event called \"" + string(_type) + "\". Use one of the GM48_EVENT_ macros.");
+            return -1;
+        }
         var _handle = _next_handle++;
         array_push(_listeners, { handle: _handle, type: _type, fn: _fn });
         return _handle;
@@ -631,6 +685,7 @@ function GM48(_config) constructor {
             expires_at: ini_read_real("auth", "expires_at", 0),
             user_id: ini_read_real("auth", "user_id", 0),
             name: ini_read_string("auth", "name", ""),
+            scopes: ini_read_string("auth", "scopes", ""),
         };
         ini_close();
         return _saved.access_token == "" ? undefined : _saved;
@@ -644,6 +699,7 @@ function GM48(_config) constructor {
         ini_write_real("auth", "expires_at", _expires_at);
         ini_write_real("auth", "user_id", user.id);
         ini_write_string("auth", "name", user.name);
+        ini_write_string("auth", "scopes", _scopes());
         ini_close();
     };
 

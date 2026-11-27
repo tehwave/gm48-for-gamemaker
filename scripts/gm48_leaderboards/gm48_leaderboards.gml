@@ -1,4 +1,4 @@
-/// Leaderboards for global.gm48. Turn on modules.leaderboards in gm48_config.
+/// Leaderboards for global.gm48. Turn on modules.leaderboards in gm48_game.
 ///
 /// Read global.gm48.leaderboards.board(id) to draw a leaderboard. Its fields:
 ///   name; rows, one page of [{ rank, user_id, player, value, is_you }] in the board's order;

@@ -1,4 +1,4 @@
-/// Achievements for global.gm48. Turn on modules.achievements in gm48_config.
+/// Achievements for global.gm48. Turn on modules.achievements in gm48_game.
 ///
 /// Call award(uuid) from gameplay when the condition is met; it is safe to call every Step
 /// while the condition stays true. Show earned(uuid) only after the server confirms it.
@@ -154,7 +154,7 @@ function GM48Achievements(_core) constructor {
             return;
         }
         var _reason = "Could not reach gm48.net. Retry when you're ready.";
-        if (_status == 403) _reason = "gm48.net refused the award. Check that modules.achievements is on and the achievement belongs to this game.";
+        if (_status == 403) _reason = "gm48.net refused the award. Check that modules.achievements is on in gm48_game and the achievement belongs to this game.";
         if (_status == 404) _reason = "That achievement no longer exists on gm48.net.";
         if (_status == 429) {
             _reason = "Too many requests. Wait ten seconds, then retry.";

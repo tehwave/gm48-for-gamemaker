@@ -1,4 +1,4 @@
-/// Online multiplayer for global.gm48. Turn on modules.multiplayer in gm48_config.
+/// Online multiplayer for global.gm48. Turn on modules.multiplayer in gm48_game.
 ///
 /// Host with host({ topology: "host", max_players: 4 }) or join with join_code("K7PQ2M").
 /// gm48.net answers with a seat and the relay connects at once. Then call poll() every
@@ -172,7 +172,7 @@ function GM48Multiplayer(_core) constructor {
         var _text = gm48_field(_data, "message", "");
         if (is_string(_text) && _text != "") return _text;
         if (_status == 0) return "Could not reach gm48.net. Try again.";
-        if (_status == 403) return "This game can't use multiplayer yet. Turn on modules.multiplayer in gm48_config.";
+        if (_status == 403) return "This game can't use multiplayer yet. Turn on modules.multiplayer in gm48_game.";
         return "gm48.net couldn't do that right now. Try again.";
     };
 

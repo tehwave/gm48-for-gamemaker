@@ -207,7 +207,7 @@ function gm48_test_core() {
     _client = gm48_test_client();
     _client.sign_in();
     gm48_test_reply(_client, 401, "");
-    gm48_check(_client.last_error == "This build is not set up for gm48.net sign-in. Check the client ID in gm48_config.", "a bodiless 401 on the code request means the client ID is wrong");
+    gm48_check(_client.last_error == "This build is not set up for gm48.net sign-in. Check the client ID in gm48_game.", "a bodiless 401 on the code request means the client ID is wrong");
     _client.dispose();
 
     _client = gm48_test_client();
@@ -269,7 +269,7 @@ function gm48_test_core() {
     _client = gm48_test_client();
     _client.sign_in();
     gm48_test_reply(_client, 401, { error: "invalid_client", error_description: "Client authentication failed" });
-    gm48_check(_client.phase == "signed_out" && _client.last_error == "This build is not set up for gm48.net sign-in. Check the client ID in gm48_config.", "invalid_client explains the setup problem");
+    gm48_check(_client.phase == "signed_out" && _client.last_error == "This build is not set up for gm48.net sign-in. Check the client ID in gm48_game.", "invalid_client explains the setup problem");
     _client.dispose();
 
     _client = gm48_test_client();

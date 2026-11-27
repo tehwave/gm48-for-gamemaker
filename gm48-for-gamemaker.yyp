@@ -334,6 +334,12 @@
     },
     {
       "id": {
+        "name": "gm48_test_problems",
+        "path": "scripts/gm48_test_problems/gm48_test_problems.yy"
+      }
+    },
+    {
+      "id": {
         "name": "gm48_test_relay",
         "path": "scripts/gm48_test_relay/gm48_test_relay.yy"
       }
