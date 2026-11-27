@@ -154,12 +154,6 @@ function gm48_ui_key_label(_ui, _action) {
     return "";
 }
 
-/// An address without its scheme, as players type it: "gm48.net/device".
-/// @param {String} _url
-function gm48_ui_address(_url) {
-    return string_replace(string_replace(_url, "https://", ""), "http://", "");
-}
-
 /// A sign-in code in capitals, grouped in fours: "BCDF-GHJK".
 /// @param {String} _code
 function gm48_ui_format_code(_code) {

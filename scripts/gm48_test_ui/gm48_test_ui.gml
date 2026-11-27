@@ -333,7 +333,6 @@ function gm48_test_ui_draw() {
     gm48_check(gm48_ui_key_label(_ui, "sign_in") == "F1" && gm48_ui_key_label(_ui, "back") == "Esc" && gm48_ui_key_label(_ui, "page_next") == ">", "keyboard key caps");
     _ui.device = "gamepad";
     gm48_check(gm48_ui_key_label(_ui, "confirm") == "A" && gm48_ui_key_label(_ui, "back") == "B" && gm48_ui_key_label(_ui, "sign_in") == "View" && gm48_ui_key_label(_ui, "page_prev") == "LB", "gamepad buttons");
-    gm48_check(gm48_ui_address("https://gm48.net/oauth/device") == "gm48.net/oauth/device", "the address drops its scheme");
     gm48_check(gm48_ui_format_code("bcdfghjk") == "BCDF-GHJK", "the code is grouped in fours");
     _client.dispose();
 }

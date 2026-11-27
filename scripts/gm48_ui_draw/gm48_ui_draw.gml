@@ -163,7 +163,8 @@ function gm48_ui_draw_sign_in(_ui, _rect, _s) {
     gm48_ui_text_ext(_x, _y, _line, 27 * _s, _w);
     _y += gm48_ui_height_ext(_line, 27 * _s, _w) + 26 * _s;
 
-    var _address = is_struct(_client.code) ? gm48_ui_address(_client.code.verification_uri) : "gm48.net";
+    // The full address, protocol included, exactly as gm48.net sends it.
+    var _address = is_struct(_client.code) ? _client.code.verification_uri : "https://gm48.net";
     var _steps = ["On your device, open " + _address, "Enter this code"];
     for (var _i = 0; _i < 2; ++_i) {
         draw_set_colour(GM48_UI_PRIMARY);
