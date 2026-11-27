@@ -20,7 +20,13 @@
 - **No backward compatibility.** Nothing is released: `on_event`, `on_close`, `example_config` and the game fields in `gm48_config` are removed, not deprecated. Update every caller in the same task.
 - **Log format.** Every log line is `show_debug_message("[gm48] " + sentence)`. Sentences are plain English with no jargon, and each says what to do.
 - **Notice panel.** It shows only when `GM_build_type == "run"`. Players of a built game never see it.
-- **Reserved names.** The package never defines a macro starting with `GM48_AWARD_` or `GM48_BOARD_`.
+- **Names, not IDs.** `gm48_award`, `gm48_submit_score` and `gm48_show_leaderboard` take the item's name as it is on gm48.net. An achievement's UUID and a leaderboard's numeric ID work too. Names match through `gm48_name_key` (Task 4).
+- **Macros for every value a developer passes or compares.** Use these exact names and values, from the spec:
+  - `GM48_EVENT_*`;
+  - `GM48_MATCH_JOINING`, `GM48_MATCH_LOBBY`, `GM48_MATCH_PLAYING`;
+  - `GM48_REASON_LEFT`, `_TIMED_OUT`, `_KICKED`, `_REPLACED`, `_CLOSED`, `_LOST`;
+  - `GM48_TOPOLOGY_HOST`, `GM48_TOPOLOGY_MESH`.
+  Tests and examples use the macros, never the raw strings.
 - **`gm48_game`.** Package code never calls it directly. It looks it up with `asset_get_index("gm48_game")`, so a project without the script still compiles.
 - **Resources.** Add new scripts with `tools/gmres.py script <name> --folder gm48` (tests: `--folder Tests`). New test suites are added to `objects/obj_test_runner/Create_0.gml`.
 - **Tests.** Run `tools/test.sh` and expect `GM48TESTS PASS <n>`, with n above the previous count. Never commit with a failing run.
@@ -44,7 +50,7 @@
 - Create: `scripts/gm48_settings/gm48_settings.gml` (packaged)
 - Modify: `scripts/gm48_config/gm48_config.gml` (only the `ui` struct remains, with comments)
 - Modify: `objects/obj_gm48/Create_0.gml:10`, `objects/obj_example_shots/Create_0.gml:8`, `objects/obj_live_test/Create_0.gml:19`, `scripts/gm48_test_core/gm48_test_core.gml:18`, `scripts/gm48_test_ui/gm48_test_ui.gml:50`: `gm48_config()` → `gm48_settings()`
-- Remove: `scripts/example_config` (`tools/gmres.py remove example_config`). `obj_example_achievements/Create_0.gml:2` and `obj_example_leaderboard/Create_0.gml:2` use `GM48_AWARD_FIRST_FLIGHT` and `GM48_BOARD_HIGH_SCORE`.
+- Remove: `scripts/example_config` (`tools/gmres.py remove example_config`). The example rooms need no IDs of their own. `obj_example_achievements` and `obj_example_leaderboard` use the first achievement and the first leaderboard in `global.gm48.catalog`, by name, once it has loaded. Until then each room shows "Add an achievement on your game's GameMaker page on gm48.net." (or "a leaderboard").
 - Modify: `tools/package.py`
 - Test: `scripts/gm48_test_settings/gm48_test_settings.gml` (new suite)
 
@@ -75,22 +81,22 @@ function gm48_test_settings() {
   - Missing fields default to `https://gm48.net`, `0`, `""` and modules `false`.
   - Copy the `ui` struct from `gm48_config()`.
 
-- [ ] **Step 4: Write `scripts/gm48_game/gm48_game.gml`** in the block format from the spec, with `game_id: 0`, `client_id: ""`, `base_url: "https://gm48.net"`, all three modules `true`, `#macro GM48_AWARD_FIRST_FLIGHT ""` and `#macro GM48_BOARD_HIGH_SCORE 0`.
-  - Its header says: "The example's own copy. In your game, create a script named gm48_game and paste the block from your game's dashboard on gm48.net."
-  - Put your local test values in the working tree only, under a `// LOCAL TEST: do not commit` comment: `https://gm48.test`, 2166, the Lantern Drift client, 2a2a172a… and 44.
+- [ ] **Step 4: Write `scripts/gm48_game/gm48_game.gml`** in the setup-block format from the spec, with `game_id: 0`, `client_id: ""`, `base_url: "https://gm48.net"` and all three modules `true`.
+  - Its header says: "The example's own copy. In your game, create a script named gm48_game and paste the setup block from your game's GameMaker page on gm48.net. You paste it once."
+  - Put your local test values in the working tree only, under a `// LOCAL TEST: do not commit` comment: `https://gm48.test`, 2166 and the Lantern Drift client.
 
 - [ ] **Step 5: Strip `gm48_config` to `{ ui: { … } }`.** Keep every ui field. The header comment says it holds only the screens' options, and the game's values live in `gm48_game`. Change every caller listed under Files.
 
 - [ ] **Step 6: Update `tools/package.py`.**
   - Add `gm48_settings` and `gm48_api` (from Task 5) to `PACKAGE_RESOURCES`.
   - Add `'gm48_game'` to `NOT_IN_PACKAGE`.
-  - `check_clean_config` parses `scripts/gm48_game/gm48_game.gml` and refuses unless all of these hold: `game_id: 0`, `client_id: ""`, `base_url: "https://gm48.net"`, and every `GM48_AWARD_` value is `""` and every `GM48_BOARD_` value is `0`.
+  - `check_clean_config` parses `scripts/gm48_game/gm48_game.gml` and refuses unless `game_id: 0`, `client_id: ""` and `base_url: "https://gm48.net"` all hold.
   - `build_example` includes `gm48_game`.
 
 - [ ] **Step 7: Run `tools/test.sh` and expect `GM48TESTS PASS`.** Then run `python3 tools/package.py "<ProjectTool>"`. Expect it to refuse while the local values are in the working tree, and to pass after `git stash`.
 
 - [ ] **Step 8: Check that a project without `gm48_game` compiles.**
-  - In a temp copy, run `tools/gmres.py remove gm48_game`, and remove the `GM48_*` uses in `obj_example_*` with `sed`.
+  - In a temp copy, run `tools/gmres.py remove gm48_game`.
   - Run `gm-cli compile --target mac`. Expect no `AssetCompiler` errors.
 
 - [ ] **Step 9: Commit** with `git add -p`, and leave the local values out.
@@ -116,9 +122,10 @@ function gm48_test_settings() {
 - Produces: `GM48.on(_type: String, _fn: Function) -> Real` (a handle, starting at 1).
 - Produces: `GM48.off(_handle: Real) -> Bool`.
 - Produces: `GM48._emit(_event: Struct)`. It passes the event to `ui._on_event` first, then to every listener whose type equals `_event.type`, in the order they were added.
+- Produces: the `GM48_EVENT_*` macros at the top of `gm48_core.gml`, with the values from the spec's Events tables: the eight here and the eight multiplayer events used by Task 9.
 - Event shapes (later tasks rely on these):
-  - `earned { uuid, held }`
-  - `scored { id, value, held }`
+  - `earned { uuid, name, held }`
+  - `scored { id, name, value, held }`
   - `failed { feature: "achievements"|"leaderboards"|"setup", id, reason }`
   - `signed_in { user }`
   - `signed_out {}`
@@ -133,13 +140,13 @@ function gm48_test_settings() {
 function gm48_test_events() {
     var _client = gm48_test_ui_client();
     var _seen = [];
-    var _a = _client.on("earned", method({ seen: _seen }, function(_e) { array_push(seen, "a:" + _e.uuid); }));
-    var _b = _client.on("earned", method({ seen: _seen }, function(_e) { array_push(seen, "b:" + _e.uuid); }));
+    var _a = _client.on(GM48_EVENT_EARNED, method({ seen: _seen }, function(_e) { array_push(seen, "a:" + _e.name); }));
+    var _b = _client.on(GM48_EVENT_EARNED, method({ seen: _seen }, function(_e) { array_push(seen, "b:" + _e.name); }));
     _client.achievements.award("aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee");
-    gm48_check(array_length(_seen) == 2 && _seen[0] == "a:aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee", "two listeners both hear an award, in order");
+    gm48_check(array_length(_seen) == 2 && _seen[0] == "a:First Flight", "two listeners both hear an award, in order, with its name");
     gm48_check(_a != _b && _client.off(_a) && !_client.off(_a), "off removes a listener once");
     var _kinds = [];
-    var _all = ["signed_in", "signed_out", "catalog", "opened", "closed"];
+    var _all = [GM48_EVENT_SIGNED_IN, GM48_EVENT_SIGNED_OUT, GM48_EVENT_CATALOG, GM48_EVENT_OPENED, GM48_EVENT_CLOSED];
     for (var _i = 0; _i < array_length(_all); ++_i) _client.on(_all[_i], method({ kinds: _kinds }, function(_e) { array_push(kinds, _e.type); }));
     _client.ui.show_leaderboard(3);
     _client.ui.close("menu");
@@ -147,7 +154,7 @@ function gm48_test_events() {
     _client.sign_out();
     _client.load_catalog();
     gm48_test_reply(_client, 200, gm48_test_catalog_reply());
-    gm48_check(array_equals(_kinds, ["opened", "closed", "signed_in", "signed_out", "catalog"]), "panels, sign-in, sign-out and the catalog are events");
+    gm48_check(array_equals(_kinds, [GM48_EVENT_OPENED, GM48_EVENT_CLOSED, GM48_EVENT_SIGNED_IN, GM48_EVENT_SIGNED_OUT, GM48_EVENT_CATALOG]), "panels, sign-in, sign-out and the catalog are events");
 }
 ```
 
@@ -171,11 +178,14 @@ In this test the signed-in profile reply happens inside `gm48_test_sign_in`. If 
   - `GM48._log` is a seam, `show_debug_message` by default.
   - `GM48.problems: Array<Struct>`.
 - Consumes: `_emit` from Task 2, `has_game_script` from Task 1.
+- Also in this task:
+  - **Unknown events.** `on(_type, _fn)` checks `_type` against the `GM48_EVENT_*` values. An unknown one calls `_problem("event:" + _type, "gm48_on: there's no event called \"" + _type + "\". Use one of the GM48_EVENT_ macros.")` and returns -1.
+  - **Saved scopes.** `_save_tokens` writes `scopes = _scopes()` to the auth file, and `_load_tokens` reads it. In `start()`, a saved sign-in whose scopes lack a module that is now on is not restored. The tokens are deleted, the client stays signed out, and `message` becomes "This game now has <leaderboards|achievements|multiplayer>. Sign in again to keep your <scores|achievements|place>." The first such module in that order is named. What the player earns meanwhile is held as usual.
 - Sentences and keys (exact copy):
-  - `game_script`: "Create a script named gm48_game and paste the block from your game's dashboard on gm48.net into it."
-  - `ids`: "gm48_game has no Game ID or Client ID. Copy the block from your game's dashboard on gm48.net again."
+  - `game_script`: "Create a script named gm48_game and paste the setup block from your game's GameMaker page on gm48.net into it."
+  - `ids`: "gm48_game has no Game ID or Client ID. Copy the setup block from your game's GameMaker page on gm48.net again."
   - `base_url`: "base_url in gm48_game must start with https://."
-  - `catalog_404`: "Game ID <n> isn't on gm48.net. Copy the block from your game's dashboard again."
+  - `catalog_404`: "Game ID <n> isn't on gm48.net. Copy the setup block from your game's GameMaker page again."
   - `catalog_offline`: "Could not reach <base_url>. Your game keeps working, and gm48 tries again when the player signs in."
   - `catalog_other`: "gm48.net could not load this game (<status>). It tries again when the player signs in."
 
@@ -187,11 +197,14 @@ function gm48_test_problems() {
     global.gm48_test_log = [];
     _client._log = function(_line) { array_push(global.gm48_test_log, _line); };
     var _heard = [];
-    _client.on("failed", method({ heard: _heard }, function(_e) { array_push(heard, _e.id); }));
+    _client.on(GM48_EVENT_FAILED, method({ heard: _heard }, function(_e) { array_push(heard, _e.id); }));
     _client.start();
     gm48_test_reply(_client, 404, "{}");
-    gm48_check(array_length(global.gm48_test_log) == 1 && global.gm48_test_log[0] == "[gm48] Game ID 12 isn't on gm48.net. Copy the block from your game's dashboard again.", "a missing game says which Game ID and what to do");
+    gm48_check(array_length(global.gm48_test_log) == 1 && global.gm48_test_log[0] == "[gm48] Game ID 12 isn't on gm48.net. Copy the setup block from your game's GameMaker page again.", "a missing game says which Game ID and what to do");
     gm48_check(array_equals(_heard, ["catalog_404"]), "a problem is a failed event");
+    gm48_check(_client.on("earnd", function(_e) {}) == -1 && string_pos("no event called \"earnd\"", global.gm48_test_log[array_length(global.gm48_test_log) - 1]) > 0, "an unknown event is said");
+    global.gm48_test_log = [global.gm48_test_log[0]];
+    _client.problems = [_client.problems[0]];
     repeat (60) _client._problem("award:x", "gm48_award: no achievement with that ID.");
     gm48_check(array_length(global.gm48_test_log) == 2 && array_length(_client.problems) == 2, "a problem repeated every Step logs once");
 
@@ -204,8 +217,20 @@ function gm48_test_problems() {
     _empty.start();
     gm48_check(array_length(global.gm48_test_log) == 1 && string_pos("Create a script named gm48_game", global.gm48_test_log[0]) > 0, "missing gm48_game is one problem");
     gm48_check(array_length(global.gm48_sent) == _sent, "no catalog request without a Game ID");
+
+    // A saved sign-in from before leaderboards were turned on is not used.
+    var _later = gm48_test_client({ leaderboards: true, achievements: true, multiplayer: false });
+    _later._is_browser = function() { return false; };
+    _later._load_tokens = function() { return { access_token: "a", refresh_token: "r", expires_at: 0, user_id: 7, name: "Ada", scopes: "me achievements" }; };
+    _later._delete_tokens = function() { global.gm48_test_deleted = true; };
+    global.gm48_test_deleted = false;
+    _later.start();
+    gm48_check(!_later.ready && _later.phase == "signed_out" && global.gm48_test_deleted, "a sign-in without a new module's permission is not restored");
+    gm48_check(_later.message == "This game now has leaderboards. Sign in again to keep your scores.", "the player is told why");
 }
 ```
+
+The test replaces `_load_tokens` and `_delete_tokens`. Make both seams, as `_send_http` is, if they aren't already replaceable.
 
 - [ ] **Step 2: Run `tools/test.sh` and expect FAIL.**
 - [ ] **Step 3: Implement it.** Validation order in `start()`:
@@ -213,11 +238,13 @@ function gm48_test_problems() {
   - Otherwise: say `ids` and `base_url`, each when it applies.
   - Load the catalog only when `game_id > 0`.
 - [ ] **Step 4: Run `tools/test.sh` and expect PASS.**
-- [ ] **Step 5: Commit** with `feat: setup problems are said once, in plain words`.
+- [ ] **Step 5: Commit** with `feat: setup problems are said once; a sign-in missing a new module asks again`.
 
-### Task 4: Early calls wait; unknown IDs are said
+### Task 4: Names, early calls that wait, and unknown names said
 
 **Files:**
+- Modify: `scripts/gm48_util/gm48_util.gml`. Add `gm48_name_key(_text) -> String`: lower case, trimmed, every run of whitespace becomes one space.
+- Modify: `scripts/gm48_core/gm48_core.gml`. `find_achievement(_key)` and `find_leaderboard(_key)` accept a name, a UUID, or an ID (a number, or digits in a string), and return the catalog struct or undefined. Add `achievement_names() -> Array<String>` and `leaderboard_names() -> Array<String>`, in catalog order.
 - Modify: `scripts/gm48_achievements/gm48_achievements.gml`:
   - `award` at lines 67-99
   - add `_early = []`
@@ -230,9 +257,15 @@ function gm48_test_problems() {
 - Test: add to `scripts/gm48_test_held/gm48_test_held.gml`
 
 **Interfaces:**
-- `award(_uuid) -> Bool`: true while it waits for the catalog. A UUID not in the catalog calls `_client._problem("award:" + _uuid, "gm48_award: " + _uuid + " isn't one of this game's achievements. Copy the block from your game's dashboard again.")` and returns false, whether signed in or signed out.
-- `submit(_id, _value, _meta) -> Bool`: true while it waits. A board ID not in the catalog calls `_problem("board:" + string(_id), "gm48_submit_score: leaderboard " + string(_id) + " isn't on this game. Copy the block from your game's dashboard again.")` and returns false. For a signed-in submit this check replaces the round trip to the server's 404.
-- Waiting entries are unique per UUID. Per board, the latest value is kept.
+- `award(_achievement) -> Bool`. `_achievement` is a name, or a UUID.
+  - It returns true while it waits for the catalog.
+  - Once the catalog is in, it resolves through `find_achievement` and works with the UUID from then on, so `earned`, `held` and events carry the UUID and the name.
+  - A key that isn't found calls `_client._problem("award:" + gm48_name_key(key), "gm48_award: there's no achievement called \"" + key + "\". This game's achievements are: " + <names joined by ", "> + ".")`. With none on gm48.net, the sentence after the first is "This game has no achievements on gm48.net yet." It returns false, whether signed in or signed out.
+- `submit(_board, _value, _meta) -> Bool`. `_board` is a name, or an ID. It waits and resolves the same way.
+  - Not found: `_problem("board:" + gm48_name_key(key), "gm48_submit_score: there's no leaderboard called \"" + key + "\". This game's leaderboards are: " + <names> + ".")`.
+  - For a signed-in submit, this check replaces the round trip to the server's 404.
+- `GM48UI.show_leaderboard(_board)` resolves the same way. Not found, it says the same sentence with `gm48_show_leaderboard` and doesn't open.
+- Waiting entries are unique per key. Per board, the latest value is kept.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -241,12 +274,13 @@ function gm48_test_problems() {
 var _early = gm48_test_client({ leaderboards: true, achievements: true, multiplayer: false }); // no catalog yet
 _early.ui._now = function() { return global.gm48_fake_time; };
 _early.start(); // queues the catalog request; nothing answers it yet
-gm48_check(_early.achievements.award("aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"), "an award before the catalog waits");
-gm48_check(_early.leaderboards.submit(3, 1200), "a score before the catalog waits");
-_early.achievements.award("aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee");
+gm48_check(_early.achievements.award("First Flight"), "an award by name before the catalog waits");
+gm48_check(_early.leaderboards.submit("fastest  RUN", 1200), "a score by name before the catalog waits, any case and spacing");
+_early.achievements.award("first flight");
 gm48_test_reply(_early, 200, gm48_test_catalog_reply());
 gm48_check(array_length(_early.achievements.held()) == 1 && array_length(_early.ui.toasts) == 1, "held award made before the catalog shows its toast once");
-gm48_check(array_length(_early.leaderboards.held()) == 1 && _early.leaderboards.held()[0].value == 1200, "the waiting score is held once the catalog lands");
+gm48_check(array_length(_early.leaderboards.held()) == 1 && _early.leaderboards.held()[0].value == 1200 && _early.leaderboards.held()[0].id == 3, "the waiting score is held under the board's ID once the catalog lands");
+gm48_check(_early.achievements.held()[0] == "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee", "a name resolves to its UUID");
 
 var _offline = gm48_test_client({ leaderboards: true, achievements: true, multiplayer: false });
 _offline.start();
@@ -257,15 +291,18 @@ gm48_test_reply(_offline, 200, gm48_test_catalog_reply());
 gm48_check(array_length(_offline.achievements.held()) == 1, "early calls survive a failed catalog");
 
 var _wrong = gm48_test_client_with_catalog({ leaderboards: true, achievements: true, multiplayer: false });
-_wrong._log = function(_line) {};
-gm48_check(!_wrong.achievements.award("cccccccc-bbbb-4ccc-8ddd-eeeeeeeeeeee") && array_length(_wrong.problems) == 1, "an unknown UUID is said, signed out");
+global.gm48_test_log = [];
+_wrong._log = function(_line) { array_push(global.gm48_test_log, _line); };
+gm48_check(!_wrong.achievements.award("First Fligt") && global.gm48_test_log[0] == "[gm48] gm48_award: there's no achievement called \"First Fligt\". This game's achievements are: First Flight, Night Owl.", "an unknown name lists the real ones");
 gm48_check(!_wrong.leaderboards.submit(99, 5) && array_length(_wrong.problems) == 2, "an unknown board is said");
+gm48_check(_wrong.leaderboards.submit("3", 5) && _wrong.leaderboards.submit(3, 6), "a board's ID works as a number or digits");
+gm48_check(gm48_name_key("  First \t Flight ") == "first flight", "names match ignoring case and runs of spaces");
 ```
 
 - [ ] **Step 2: Run `tools/test.sh` and expect FAIL.** The current test `nothing is awarded before the catalog loads` (`gm48_test_achievements.gml:7`) now fails. Change it to `gm48_check(_achievements.award(_uuid) && !_achievements.earned(_uuid), "an award before the catalog waits, unearned")`.
 - [ ] **Step 3: Implement it.**
 - [ ] **Step 4: Run `tools/test.sh` and expect PASS.**
-- [ ] **Step 5: Commit** with `feat: awards and scores made before the catalog loads wait for it`.
+- [ ] **Step 5: Commit** with `feat: achievements and leaderboards by name; early calls wait for the catalog`.
 
 ### Task 5: The `gm48_` functions
 
@@ -275,9 +312,9 @@ gm48_check(!_wrong.leaderboards.submit(99, 5) && array_length(_wrong.problems) =
 
 **Interfaces** (all in `gm48_api.gml`, each with a `///` doc comment written for a beginner):
 - `gm48_client() -> Struct.GM48`. When `global.gm48` isn't a struct, it calls `instance_create_depth(0, 0, -16000, obj_gm48)`. Returns `global.gm48`.
-- `gm48_award(_uuid: String) -> Bool`
-- `gm48_submit_score(_board: Real, _value: Real|String, _meta: Struct = undefined) -> Bool`
-- `gm48_show_leaderboard(_board: Real) -> Bool`
+- `gm48_award(_achievement: String) -> Bool`: a name, or a UUID
+- `gm48_submit_score(_board: String|Real, _value: Real|String, _meta: Struct = undefined) -> Bool`: a name, or an ID
+- `gm48_show_leaderboard(_board: String|Real) -> Bool`
 - `gm48_wants_input() -> Bool`. Never creates the client; false when there is none or no `ui`.
 - `gm48_sign_in() -> Bool`. Calls `ui.open_sign_in()`, or `sign_in()` without screens.
 - `gm48_sign_out()`
@@ -297,11 +334,11 @@ function gm48_test_api() {
     var _saved = variable_global_exists("gm48") ? global.gm48 : undefined;
     global.gm48 = gm48_test_client_with_catalog({ leaderboards: false, achievements: true, multiplayer: false });
     global.gm48._log = function(_line) {};
-    gm48_check(gm48_award("aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee") && array_length(global.gm48.achievements.held()) == 1, "gm48_award awards");
-    gm48_check(!gm48_submit_score(3, 10) && global.gm48.problems[array_length(global.gm48.problems) - 1].key == "module:leaderboards", "a module that is off is said, not a crash");
+    gm48_check(gm48_award("First Flight") && array_length(global.gm48.achievements.held()) == 1, "gm48_award awards by name");
+    gm48_check(!gm48_submit_score("Fastest run", 10) && global.gm48.problems[array_length(global.gm48.problems) - 1].key == "module:leaderboards", "a module that is off is said, not a crash");
     gm48_check(!gm48_signed_in() && is_undefined(gm48_player()) && gm48_account_label() == "Sign in to gm48", "signed-out state");
     gm48_check(!gm48_wants_input(), "no panel, no input wanted");
-    gm48_check(gm48_show_leaderboard(3) == false, "a leaderboard needs the leaderboards module");
+    gm48_check(gm48_show_leaderboard("Fastest run") == false, "a leaderboard needs the leaderboards module");
     global.gm48 = undefined;
     gm48_check(!gm48_wants_input() && !instance_exists(obj_gm48), "gm48_wants_input never creates the client");
     var _first = gm48_client();
@@ -328,7 +365,7 @@ function gm48_test_api() {
 - Test: add to `scripts/gm48_test_leaderboards/gm48_test_leaderboards.gml` and `scripts/gm48_test_ui/gm48_test_ui.gml`
 
 **Interfaces:**
-- `show_leaderboard(_id)`: returns at once when `panel == "leaderboard" && board_id == _id`. No reload, no `opened` event, no animation restart.
+- `show_leaderboard(_board)`: resolves the name or ID first (Task 4). It returns at once when `panel == "leaderboard"` and `board_id` is that board's ID: no reload, no `opened` event, no animation restart.
 - `submit(_id, _value, _meta)`: when `string(_value) == board.last_value` and `_client._now() - board.last_at < 2000`, it returns true and sends nothing. This applies signed in and signed out. A submit from `_send_held` is exempt.
 
 - [ ] **Step 1: Write the failing tests**
@@ -353,8 +390,8 @@ gm48_check(_submits(_c) == 2, "the same score after two seconds is a new run");
 // gm48_test_ui
 var _u = gm48_test_ui_client();
 global.gm48_test_opens = 0;
-_u.on("opened", function(_e) { global.gm48_test_opens += 1; });
-repeat (60) _u.ui.show_leaderboard(3);
+_u.on(GM48_EVENT_OPENED, function(_e) { global.gm48_test_opens += 1; });
+repeat (60) _u.ui.show_leaderboard("Fastest run");
 gm48_check(global.gm48_test_opens == 1, "showing the open board every Step opens it once");
 ```
 
@@ -453,15 +490,15 @@ gm48_check(_d.ui.panel == "none", "a custom hit area closes the board");
 
 **Interfaces:**
 - Consumes: `_emit` and `on` (Task 2), `_problem` (Task 3).
-- Internal macros, in `gm48_multiplayer.gml`: `GM48_MP_BYTES 0`, `GM48_MP_DATA 1`, `GM48_MP_CONTROL 2`, `GM48_MP_MAX_DATA 2047`.
+- Produces, in `gm48_multiplayer.gml`: the public macros `GM48_MATCH_*`, `GM48_REASON_*` and `GM48_TOPOLOGY_*`, with the spec's values. Also the internal macros `GM48_MP_BYTES 0`, `GM48_MP_DATA 1`, `GM48_MP_CONTROL 2` and `GM48_MP_MAX_DATA 2047`.
 - Produces:
-  - `GM48Multiplayer.match() -> Struct|Undefined`, holding `{ id, code, state: "joining"|"lobby"|"playing", topology, max_players, public, host, slot, players: [{ slot, user_id, name, avatar, host, you }] }`. It is `"joining"` from the seat request until WELCOME, `"lobby"` after it, and `"playing"` after the start control message, or after the host's `start()` succeeds.
+  - `GM48Multiplayer.match() -> Struct|Undefined`, holding `{ id, code, state: GM48_MATCH_JOINING|GM48_MATCH_LOBBY|GM48_MATCH_PLAYING, topology, max_players, public, host, slot, players: [{ slot, user_id, name, avatar, host, you }] }`. It is `GM48_MATCH_JOINING` from the seat request until WELCOME, `GM48_MATCH_LOBBY` after it, and `GM48_MATCH_PLAYING` after the start control message, or after the host's `start()` succeeds.
   - `GM48Multiplayer.send(_data, _to = undefined) -> Bool`
   - `GM48Multiplayer.send_bytes(_buffer, _size, _to = undefined) -> Bool`
   - `GM48Multiplayer.start() -> Bool`. It PATCHes `{ status: "playing" }` and sends control `{ kind: "start" }` to everyone.
   - `GM48Multiplayer.find() -> Bool`. It is the old `list()`, and emits `matches`.
 - Emitted events (exact fields, from the spec's Multiplayer section): `match_joined`, `player_joined`, `player_left`, `match_started`, `match_ended`, `message`, `bytes`, `matches`, and `failed` with `feature: "multiplayer"`.
-- The `match_ended` reason comes from the relay's close: a deliberate `leave()` is `"left"`, a `leave` event about you with reason `kicked` is `"kicked"`, the host's leave is `"closed"`, and anything else is `"lost"`. The message is the relay's sentence, or "You left the match." for `"left"`.
+- The `match_ended` reason comes from the relay's close: a deliberate `leave()` is `GM48_REASON_LEFT`, a `leave` event about you with reason `kicked` is `GM48_REASON_KICKED`, the host's leave is `GM48_REASON_CLOSED`, and anything else is `GM48_REASON_LOST`. The message is the relay's sentence, or "You left the match." for `GM48_REASON_LEFT`. `player_left` reasons map the relay's `closed`, `timed_out`, `kicked` and `replaced` to `GM48_REASON_LEFT`, `_TIMED_OUT`, `_KICKED` and `_REPLACED`.
 - `send`:
   - encodes `json_stringify(_data)` behind tag 1;
   - when the UTF-8 length is over `GM48_MP_MAX_DATA`, calls `_problem("send_size", "gm48_send: that message is <n> bytes; the most is 2047. Send less at a time.")` and returns false;
@@ -476,14 +513,14 @@ var _c = gm48_test_multiplayer_client();
 var _relay = gm48_test_relay_client();
 _c.multiplayer.relay = _relay;
 var _got = [];
-var _kinds = ["match_joined", "player_joined", "message", "bytes", "match_started", "match_ended"];
+var _kinds = [GM48_EVENT_MATCH_JOINED, GM48_EVENT_PLAYER_JOINED, GM48_EVENT_MESSAGE, GM48_EVENT_BYTES, GM48_EVENT_MATCH_STARTED, GM48_EVENT_MATCH_ENDED];
 for (var _i = 0; _i < array_length(_kinds); ++_i) _c.on(_kinds[_i], method({ got: _got }, function(_e) { array_push(got, _e); }));
 _c.multiplayer.join_code("K7PQ2M");
-gm48_check(_c.multiplayer.match().state == "joining", "a seat request is a joining match");
+gm48_check(_c.multiplayer.match().state == GM48_MATCH_JOINING, "a seat request is a joining match");
 gm48_test_reply(_c, 200, gm48_test_session_reply(1));
 gm48_test_relay_welcome(_relay, 1, 0);
 _c.step();
-gm48_check(_got[0].type == "match_joined" && _c.multiplayer.match().state == "lobby" && _c.multiplayer.match().code == "K7PQ2M", "WELCOME is match_joined, in the lobby");
+gm48_check(_got[0].type == GM48_EVENT_MATCH_JOINED && _c.multiplayer.match().state == GM48_MATCH_LOBBY && _c.multiplayer.match().code == "K7PQ2M", "WELCOME is match_joined, in the lobby");
 var _you = _c.multiplayer.match().players;
 gm48_check(array_length(_you) >= 1, "players come from the relay");
 
@@ -493,7 +530,7 @@ gm48_test_relay_event(_relay, network_type_data, _frame, buffer_tell(_frame));
 buffer_delete(_frame);
 _c.step();
 var _last = _got[array_length(_got) - 1];
-gm48_check(_last.type == "message" && _last.from == 0 && _last.data.x == 3 && _last.player.host, "tag 1 is a message with its data, from the host");
+gm48_check(_last.type == GM48_EVENT_MESSAGE && _last.from == 0 && _last.data.x == 3 && _last.player.host, "tag 1 is a message with its data, from the host");
 
 _frame = gm48_test_bytes([0x20, 0x00, 0x09, 0x01]);
 gm48_test_relay_event(_relay, network_type_data, _frame, buffer_tell(_frame));
@@ -506,7 +543,7 @@ _frame = gm48_test_bytes([0x20, 0x00, 0x02, json_stringify({ kind: "start" })]);
 gm48_test_relay_event(_relay, network_type_data, _frame, buffer_tell(_frame));
 buffer_delete(_frame);
 _c.step();
-gm48_check(_got[array_length(_got) - 1].type == "match_started" && _c.multiplayer.match().state == "playing", "the start control message starts the match");
+gm48_check(_got[array_length(_got) - 1].type == GM48_EVENT_MATCH_STARTED && _c.multiplayer.match().state == GM48_MATCH_PLAYING, "the start control message starts the match");
 
 global.gm48_relay_sent = [];
 gm48_check(_c.multiplayer.send({ dx: 1 }), "a player sends data");
@@ -519,7 +556,7 @@ gm48_check(!_c.multiplayer.send({ a: 1 }, 2), "a host-match player can't send to
 
 _c.multiplayer.leave();
 _c.step();
-gm48_check(_got[array_length(_got) - 1].type == "match_ended" && _got[array_length(_got) - 1].reason == "left" && is_undefined(_c.multiplayer.match()), "leaving ends the match as left");
+gm48_check(_got[array_length(_got) - 1].type == GM48_EVENT_MATCH_ENDED && _got[array_length(_got) - 1].reason == GM48_REASON_LEFT && is_undefined(_c.multiplayer.match()), "leaving ends the match as left");
 ```
 
 `gm48_test_bytes` already writes strings as their bytes, as `gm48_test_relay_welcome` does with "Ada".
@@ -596,14 +633,17 @@ global.gm48 = _saved;
 2. **Download**
 3. **Your First Achievement**, three numbered steps:
    - import;
-   - create the script `gm48_game` and paste the dashboard block (with a screenshot of the block on gm48.net, taken after the website plan's Task 1);
-   - `gm48_award(GM48_AWARD_FIRST_FLIGHT);`, and run.
-   End with the toast screenshot and one line: "Not signed in? The pop-up offers it, and the achievement is kept until they do."
-4. **Leaderboards**: `gm48_submit_score` and `gm48_show_leaderboard` at game over, "safe to call every Step", then the board screenshots.
+   - create the script `gm48_game` and paste the setup block from the game's GameMaker page (with a screenshot of the block on gm48.net, taken after the website plan's Task 3), with "You do this once.";
+   - press **Copy GML** on the achievement's row and paste `gm48_award("First Flight");` where the player earns it, then run.
+   End with the toast screenshot and two lines:
+   - "Not signed in? The pop-up offers it, and the achievement is kept until they do."
+   - "Added another achievement on gm48.net? Copy its line. gm48_game stays as it is."
+4. **Leaderboards**: `gm48_submit_score("High Score", score)` and `gm48_show_leaderboard("High Score")` at game over, "safe to call every Step", then the board screenshots. Add one line: "The board ranks one best score per player, the way you set it up on gm48.net: higher or lower is better, numbers or times."
+   Add a short **Turning a Module On Later** note: edit `modules` in `gm48_game`. Players who signed in before are asked once to sign in again, and nothing they earn is lost.
 5. **A Sign-in Item in Your Menu** (optional): `gm48_account_label`, `gm48_account_pressed`, `gm48_wants_input`, and why.
 6. **When Something Goes Wrong**: the `[gm48]` lines and the notice panel (screenshot `19-notice.png`), plus a table of the sentences from Task 3 and Task 4 and their fixes.
 7. **Going Further**, one step away, with plain sub-headings:
-   - events (`gm48_on` with each type's fields);
+   - events (`gm48_on(GM48_EVENT_…)` with each event's fields, as a table);
    - the player (`gm48_player`);
    - the screens' options;
    - drawing your own (`ui.draw: false`, `hit`);
