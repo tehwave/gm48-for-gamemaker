@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** gm48 for GameMaker draws its own sign-in, achievement toast and leaderboard screens, works for signed-out players, and needs only a handful of lines from the developer.
+**Goal:** gm48.net for GameMaker draws its own sign-in, achievement toast and leaderboard screens, works for signed-out players, and needs only a handful of lines from the developer.
 
 **Architecture:** gm48.net gains two public, cached read routes keyed by Game ID (a catalog loaded at boot, and paged scores) plus a `/device` redirect and dashboard copy buttons. The package gains a public request path, a catalog, a pending list for signed-out progress, paging, and a `GM48UI` module stepped and drawn by `obj_gm48`, with plain drawing functions developers can copy.
 
@@ -19,7 +19,7 @@
 - Package tests: `tools/test.sh` must end in `GM48TESTS PASS`. New suites are registered in `objects/obj_test_runner/Create_0.gml`. New resources are added with `tools/gmres.py`.
 - Layout is designed at 1280×720 GUI and scaled to the real GUI size, with a 40 px safe margin.
 - Colours (DESIGN.md): canvas `#1c1c1c`, panel `#212121`, strip `#2a2a2a`, raised `#3a3a3a`, hairline `#444444`, row divider `#333333`, control edge `#777777`, text `#f3f3f3`, muted `#bdbdbd`, faint `#888888`, primary `#6ea639`, on-primary `#000000`, secondary `#8cd248`, your-row fill `#2f3a24`, gold `#d4af37`, silver `#acacac`, bronze `#cd7f32`. Dim behind panels: `#0b0a18` at 70%.
-- Copy, exactly: menu "Sign in to gm48" / "Sign out {name}"; sign-in heading "Keep your scores and achievements", line "Sign in with your gm48 account. Your game stays open while you do.", steps "On your phone or computer, open {address}" and "Enter this code", status "Waiting for you to approve it", approved "Signed in as {name}" and "Your scores and achievements now count. Back to the game in a moment."; toast label "Achievement unlocked"; strip "Sign in to gm48 to keep it"; later signed-out toasts use "Sign in to keep it" as the description; leaderboard heading "High scores", summary "Your best is {score}, {ordinal} on this board.", signed out "You scored {score}. Sign in to gm48 to put it on this board."; prompts "Sign in", "Back", "Play again", "Menu", "Page {n} of {m}".
+- Copy, exactly: menu "Sign in to gm48" / "Sign out {name}"; sign-in heading "Keep your scores and achievements", line "Sign in with your gm48.net account. Your game stays open while you do.", steps "On your phone or computer, open {address}" and "Enter this code", status "Waiting for you to approve it", approved "Signed in as {name}" and "Your scores and achievements now count. Back to the game in a moment."; toast label "Achievement unlocked"; strip "Sign in to gm48 to keep it"; later signed-out toasts use "Sign in to keep it" as the description; leaderboard heading "High scores", summary "Your best is {score}, {ordinal} on this board.", signed out "You scored {score}. Sign in to gm48 to put it on this board."; prompts "Sign in", "Back", "Play again", "Menu", "Page {n} of {m}".
 - Copy rules for all prose, README included: address the reader as "you", no em dashes or double hyphens, never "free", "creators", "participants", "jam" alone, or "registration opens". Scan with `rg -n -i --pcre2 '(?<!game )\bjams?\b|\bcreators?\b|\x{2014}|--' <file>` (table rules `| --- |` are the only allowed matches).
 - Timings: toast in 200 ms (slide 16 px + fade, ease-out), shown 4000 ms (8000 ms with the sign-in strip), out 300 ms, 500 ms gap, at most 2 visible; icon pop 0.6 → 1.12 → 1.0 over 350 ms after 100 ms (back ease); panel open/close 180 ms (scale 0.96 → 1.0, dim fade); approved panel closes after 1500 ms; waiting dots 1200 ms loop; your-row highlight fades in 150 ms; new best counts up over 600 ms; page change 150 ms slide 12 px. Reduced motion: every one of these becomes a 200 ms fade, count-up shows the final value.
 - 8 scores per page.
@@ -68,7 +68,7 @@ Ruling to carry: Laravel's `Cache` with version keys, not Spatie Response Cache,
 - [ ] **Step 2: Run** `valet php artisan test --compact tests/Feature/Http/Controllers/Api/Game/CatalogControllerTest.php`. Expected: FAIL (route not defined).
 - [ ] **Step 3: Implement** `GameApiCache`, `GameCatalogResource`, `CatalogController::__invoke(Request $request, Game $game): Response`, the route group, and the `booted()` hooks.
 - [ ] **Step 4: Run** the test file. Expected: PASS. Then `vendor/bin/pint --dirty --format agent`.
-- [ ] **Step 5: Commit** `feat(api): public game catalog for gm48 for GameMaker`.
+- [ ] **Step 5: Commit** `feat(api): public game catalog for gm48.net for GameMaker`.
 
 ### Task 2: Public paged scores, ranked per player
 

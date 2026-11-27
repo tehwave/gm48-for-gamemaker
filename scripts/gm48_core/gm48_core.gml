@@ -1,4 +1,4 @@
-/// gm48 for GameMaker: the client that obj_gm48 creates as global.gm48.
+/// gm48.net for GameMaker: the client that obj_gm48 creates as global.gm48.
 ///
 /// START HERE: fill in gm48_config, put obj_gm48 first in your first room, then use
 /// global.gm48 from your own objects. Every call returns at once; replies arrive in

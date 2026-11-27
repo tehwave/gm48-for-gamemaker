@@ -35,7 +35,7 @@ function example_screen(_title) {
     draw_set_valign(fa_top);
     example_font("label");
     draw_set_colour(EXAMPLE_COLOUR_ACCENT);
-    draw_text(48, 36, "gm48 for GameMaker");
+    draw_text(48, 36, "gm48.net for GameMaker");
     example_font("title");
     draw_set_colour(EXAMPLE_COLOUR_TEXT);
     draw_text(48, 64, _title);

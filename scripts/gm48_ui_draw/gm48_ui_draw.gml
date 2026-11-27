@@ -159,7 +159,7 @@ function gm48_ui_draw_sign_in(_ui, _rect, _s) {
     _y += gm48_ui_height_ext("Keep your scores and achievements", 36 * _s, _w) + 10 * _s;
     gm48_ui_font("body", _s);
     draw_set_colour(GM48_UI_MUTED);
-    var _line = _client.last_error != "" && _client.phase == "signed_out" ? _client.last_error : "Sign in with your gm48 account. Your game stays open while you do.";
+    var _line = _client.last_error != "" && _client.phase == "signed_out" ? _client.last_error : "Sign in with your gm48.net account. Your game stays open while you do.";
     gm48_ui_text_ext(_x, _y, _line, 27 * _s, _w);
     _y += gm48_ui_height_ext(_line, 27 * _s, _w) + 26 * _s;
 

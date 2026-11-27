@@ -1,4 +1,4 @@
-/// Small helpers used by gm48 for GameMaker. You do not need to call these.
+/// Small helpers used by gm48.net for GameMaker. You do not need to call these.
 
 /// URL-encode the UTF-8 bytes of a string, for form bodies and query strings.
 /// @param {String} _text

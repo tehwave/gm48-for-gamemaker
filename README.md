@@ -1,4 +1,4 @@
-# gm48 for GameMaker
+# gm48.net for GameMaker
 
 Add gm48.net sign-in, achievements and leaderboards to your GameMaker game, with online multiplayer when you want it. Make your achievements and leaderboards on gm48.net, write a few lines, and the package draws the sign-in screen, the achievement pop-ups and the leaderboard for you, in gm48's style.
 

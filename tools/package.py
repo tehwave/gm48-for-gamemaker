@@ -85,7 +85,7 @@ def build_package(tool, package_version):
         environment = {**os.environ, 'DOTNET_PROCESSOR_COUNT': '1', 'DOTNET_EnableWriteXorExecute': '0'}
         command = [
             tool, 'EXPORT', f'SOURCE={stage / PROJECT_NAME}', f'DESTINATION={PACKAGE}',
-            'PACKAGETYPE=Package', 'PACKAGENAME=gm48 for GameMaker', 'PACKAGEID=gm48.gamemaker',
+            'PACKAGETYPE=Package', 'PACKAGENAME=gm48.net for GameMaker', 'PACKAGEID=gm48.gamemaker',
             f'PACKAGEVERSION={package_version}', f'ADDITIONALFILES={stage / "LICENSE"}',
         ]
         # ProjectTool sometimes aborts inside .NET on this Mac; a fresh try usually works.

@@ -1,4 +1,4 @@
-/// Test helpers for gm48 for GameMaker. Not part of the package.
+/// Test helpers for gm48.net for GameMaker. Not part of the package.
 /// Each suite is a function that throws "FAIL: <label>" through gm48_check.
 
 /// @param {Bool} _condition

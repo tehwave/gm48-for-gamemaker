@@ -62,7 +62,7 @@ Temporary Items
 # GMRT build directory
 Build
 
-# gm48 for GameMaker
+# gm48.net for GameMaker
 output/
 dist/
 .gmcache/
