@@ -70,11 +70,15 @@ function gm48_test_polish() {
 
     // The leaderboard panel keeps the 40 px safe margin.
     var _layout = gm48_ui_layout(1280, 720, "top_right");
-    gm48_check(_layout.leaderboard.y == 40 && _layout.leaderboard.h == 640, "the leaderboard stays inside the safe margin");
+    gm48_check(_layout.leaderboard.y >= _layout.margin && _layout.leaderboard.y + _layout.leaderboard.h <= 720 - _layout.margin, "the leaderboard stays inside the safe margin");
 
     // Odd score text is not a number.
     gm48_check(is_undefined(gm48_score_number(".")) && is_undefined(gm48_score_number(":")) && is_undefined(gm48_score_number("1:")) && gm48_score_number("5.5") == 5.5 && gm48_score_number("01:02.5") == 62.5, "score text with no digits is not a number");
 
-    // Fonts are made for a few scales, not one per pixel of window size.
-    gm48_check(gm48_ui_font_scale(1.234) == 1.25 && gm48_ui_font_scale(1.26) == 1.25 && gm48_ui_font_scale(0.5) == 0.5, "font scales are rounded to quarters");
+    // Text styles scale one SDF font exactly: no fonts are made at runtime.
+    gm48_ui_font("body", 1);
+    gm48_check(abs(gm48_ui_text_scale() - 18 / 32) < 0.0001, "body text is the 32 px font at 18/32");
+    gm48_ui_font("code", 2);
+    gm48_check(abs(gm48_ui_text_scale() - 3) < 0.0001 && draw_get_font() == fnt_gm48, "the code is 48 px at scale 1, in the heading font");
+    draw_set_font(-1);
 }

@@ -32,8 +32,15 @@ global.gm48._received_catalog(200, { data: {
 } });
 depth = -16000; // the package's screens draw over the example rooms
 
+/// Set the window and the game's GUI size, as different games would.
+global.example_display = function(_win_w, _win_h, _gui_w = -1, _gui_h = -1) {
+    window_set_size(_win_w, _win_h);
+    display_set_gui_size(_gui_w, _gui_h);
+};
+
 /// Reset the screens between scenarios.
 global.example_reset_ui = function() {
+    global.example_display(1280, 720);
     var _ui = global.gm48.ui;
     _ui.panel = "none";
     _ui.toasts = [];
@@ -122,6 +129,36 @@ scenarios = [
         global.gm48.leaderboards._held = [{ id: 3, value: 12400, meta: undefined }];
         global.example_board(1, 99);
         global.example_panel("leaderboard");
+    }, after: function() {} },
+    { name: "12-gui480-leaderboard", room: rm_leaderboard, setup: function() {
+        global.example_reset_ui(); global.example_ready_as("Ada"); global.example_board(1, 4); global.example_panel("leaderboard");
+        global.example_display(1280, 720, 480, 270);
+    }, after: function() {} },
+    { name: "13-gui480-sign-in", room: rm_start, setup: function() {
+        global.example_reset_ui(); global.gm48.ready = false; global.gm48.phase = "waiting";
+        global.gm48.code = { user_code: "BCDFGHJK", verification_uri: "https://gm48.net/device", verification_uri_complete: "", expires_at: current_time + 540000 };
+        global.example_panel("sign_in"); global.example_display(1280, 720, 480, 270);
+    }, after: function() {} },
+    { name: "14-gui480-toast", room: rm_achievements, setup: function() {
+        global.example_reset_ui(); global.gm48.ready = false; global.gm48.phase = "signed_out";
+        global.example_toast("First Flight", "Drift across the first valley", true); global.example_display(1280, 720, 480, 270);
+    }, after: function() {} },
+    { name: "15-1080p-gui320-leaderboard", room: rm_leaderboard, setup: function() {
+        global.example_reset_ui(); global.example_ready_as("Ada"); global.example_board(1, 23); global.example_panel("leaderboard");
+        global.example_display(1920, 1080, 320, 180);
+    }, after: function() {} },
+    { name: "16-640x360-leaderboard", room: rm_leaderboard, setup: function() {
+        global.example_reset_ui(); global.example_ready_as("Ada"); global.example_board(1, 4); global.example_panel("leaderboard");
+        global.example_display(640, 360);
+    }, after: function() {} },
+    { name: "17-4x3-sign-in", room: rm_start, setup: function() {
+        global.example_reset_ui(); global.gm48.ready = false; global.gm48.phase = "waiting";
+        global.gm48.code = { user_code: "BCDFGHJK", verification_uri: "https://gm48.net/device", verification_uri_complete: "", expires_at: current_time + 540000 };
+        global.example_panel("sign_in"); global.example_display(800, 600);
+    }, after: function() {} },
+    { name: "18-maximised-toast", room: rm_achievements, setup: function() {
+        global.example_reset_ui(); global.example_ready_as("Ada"); global.example_toast("Night Owl", "Light every lantern before dawn", false);
+        window_set_size(1000, 700); display_set_gui_maximise();
     }, after: function() {} },
     { name: "09-multiplayer-lobby", room: rm_multiplayer, setup: function() { global.example_reset_ui(); global.example_ready_as("Ada"); }, after: function() {} },
     { name: "10-multiplayer-code", room: rm_multiplayer, setup: function() {}, after: function() { with (obj_example_multiplayer) { typing = true; keyboard_string = "K7P"; } } },

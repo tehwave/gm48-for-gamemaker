@@ -31,7 +31,8 @@ function GM48UI(_core) constructor {
     _return_board = -1;     // reopen this board after signing in from it
     _page_born = 0;
     _page_direction = 0;
-    _hits = [];             // clickable prompts from the last Draw GUI: [{ action, x, y, w, h }]
+    _hits = [];             // clickable prompts from the last Draw GUI, in window pixels: [{ action, x, y, w, h }]
+    _view = { w: 1280, h: 720, k: 1, tx: 0, ty: 0 }; // how the game's GUI maps onto the window, from the last draw
     _steps = 0;             // counts Steps, so the Step a panel closes still keeps the input
     _closed_step = -1;
 
@@ -94,6 +95,12 @@ function GM48UI(_core) constructor {
             _return_board = -1;
             show_leaderboard(_board);
         }
+    };
+
+    /// The mouse in the window pixels the screens are drawn in.
+    /// @return {Array<Real>} [x, y]
+    static pointer = function() {
+        return [_input.mouse_x() / _view.k - _view.tx, _input.mouse_y() / _view.k - _view.ty];
     };
 
     /// True while a panel is open: skip your own input so a key isn't used twice.
@@ -240,7 +247,7 @@ function GM48UI(_core) constructor {
 
     static _step_input = function() {
         if (_input.clicked()) {
-            var _mx = _input.mouse_x(), _my = _input.mouse_y();
+            var _pointer = pointer(), _mx = _pointer[0], _my = _pointer[1];
             for (var _i = 0; _i < array_length(_hits); ++_i) {
                 var _hit = _hits[_i];
                 if (point_in_rectangle(_mx, _my, _hit.x, _hit.y, _hit.x + _hit.w, _hit.y + _hit.h)) {

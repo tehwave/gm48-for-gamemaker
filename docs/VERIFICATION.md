@@ -23,7 +23,15 @@ What has actually been run, and where. GameMaker LTS 2026 (IDE 2026.0.0.16, runt
 
 ## Screens
 
-`tools/shots.sh` captured all eleven example screens in faked states on macOS (`GM48SHOTS PASS 11`), and the README's screenshots are those captures. They are the visual check for `gm48_ui_draw`, which `tools/test.sh` compiles but does not run. Checked by eye at 1280x720 only: the layout tests cover other GUI sizes, but no other size has been captured.
+The screens draw in the window's real pixels through a scaled world matrix, whatever GUI size the game set, and the game's own GUI settings are never changed. A test project (see `reports/` in a local checkout) measured this first: at GUIs of 320x180, 480x270 and 1920x1080 and with a maximised GUI, text drawn this way was pixel-identical to a native GUI.
+
+`tools/shots.sh` captured eighteen screens in faked states on macOS (`GM48SHOTS PASS 18`), saved from the window's back buffer: the eight package states at 1280x720, the three multiplayer screens, and seven sizes:
+
+- a 480x270 game GUI on a 1280x720 window (leaderboard, sign-in, pop-up);
+- a 320x180 GUI on a 1920x1080 window;
+- a 640x360 window, a 4:3 window, and a maximised GUI on a letterboxed window.
+
+Each is sharp, inside the safe margin, and free of overlap. The same screenshot room ran as a GX.games build in Chromium: the generated SDF fonts render there, and the screens matched the desktop ones at the browser's canvas size. GX.games ignores `window_set_size`, and asking it for a 4:3 window made GameMaker report a game area taller than the canvas, so the package clips the area to the window.
 
 ## Live relay check
 

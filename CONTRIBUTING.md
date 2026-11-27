@@ -23,3 +23,14 @@ On Windows, run them from Git Bash on the desktop. If a run cannot start, open t
 ## Packaging
 
 `python3 tools/package.py <ProjectTool>` builds `dist/gm48.yymps` and the example `.yyz`. On macOS, ProjectTool is at `/Applications/GameMaker LTS 2026.app/Contents/MacOS/arm64/packages/project-tool-osx-arm64/ProjectTool`.
+
+## Fonts
+
+The screens' text uses two SDF font assets, `fnt_gm48` (headings) and `fnt_gm48_body` (body text), made from Montserrat. GameMaker's build does not create a font's texture, so the assets are generated with a script instead of the IDE:
+
+```bash
+python3 tools/make_sdf_font.py datafiles/Montserrat-SemiBold.ttf fnt_gm48
+python3 tools/make_sdf_font.py datafiles/Montserrat-Regular.ttf fnt_gm48_body
+```
+
+They cover printable ASCII, Latin-1 and Latin Extended-A, so names with accents show. Run `tools/shots.sh` afterwards and look at the text.

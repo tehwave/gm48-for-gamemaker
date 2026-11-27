@@ -69,3 +69,7 @@ dist/
 datafiles/gm48_relay_test.json
 gm48_auth*.ini
 __pycache__/
+
+# Research notes and reports, kept local
+research_notes/
+reports/

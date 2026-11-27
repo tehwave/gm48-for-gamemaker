@@ -5,38 +5,49 @@
 /// gm48_ui_theme into your game, rename them, and change what you like. GM48UI's state
 /// (panel, toasts, the leaderboard's board(id)) tells you what to draw.
 
-/// Draw every open panel and toast. Call it from a Draw GUI event.
+/// Draw every open panel and toast, in window pixels. Call it from a Draw GUI End event, so
+/// it draws over the game's own GUI.
 /// @param {Struct.GM48UI} _ui
 function gm48_ui_draw(_ui) {
     if (!is_struct(_ui)) return;
     var _font = draw_get_font(), _colour = draw_get_colour(), _alpha = draw_get_alpha();
     var _halign = draw_get_halign(), _valign = draw_get_valign();
+    var _matrix = matrix_get(matrix_world);
     _ui._hits = [];
 
-    var _layout = gm48_ui_layout(display_get_gui_width(), display_get_gui_height(), _ui.config.toast_corner);
+    // Draw in window pixels: the game's GUI size only stretches its units over the window.
+    var _view = gm48_ui_view(display_get_gui_width(), display_get_gui_height(), application_get_position(), window_get_width(), window_get_height());
+    _ui._view = _view;
+    matrix_set(matrix_world, matrix_build(_view.tx * _view.k, _view.ty * _view.k, 0, 0, 0, 0, _view.k, _view.k, 1));
+
+    var _user_scale = variable_struct_exists(_ui.config, "scale") ? _ui.config.scale : 1;
+    var _layout = gm48_ui_layout(_view.w, _view.h, _ui.config.toast_corner, _user_scale);
     if (_ui.panel != "none") {
         var _p = gm48_ui_ease_out(_ui.progress(_ui._panel_born, 180));
         draw_set_alpha(0.7 * _p);
         draw_set_colour(GM48_UI_DIM);
-        draw_rectangle(0, 0, display_get_gui_width(), display_get_gui_height(), false);
+        draw_rectangle(-1, -1, _view.w + 1, _view.h + 1, false);
         var _rect = _ui.panel == "sign_in" ? _layout.sign_in : _layout.leaderboard;
+        var _s = _ui.panel == "sign_in" ? _layout.sign_in_scale : _layout.leaderboard_scale;
         if (_ui.motion()) _rect = gm48_ui_grow(_rect, 0.96 + 0.04 * _p);
         draw_set_alpha(_p);
-        if (_ui.panel == "sign_in") gm48_ui_draw_sign_in(_ui, _rect, _layout.scale);
-        else gm48_ui_draw_leaderboard(_ui, _rect, _layout.scale);
+        if (_ui.panel == "sign_in") gm48_ui_draw_sign_in(_ui, _rect, _s);
+        else gm48_ui_draw_leaderboard(_ui, _rect, _s);
     }
 
+    var _ts = _layout.toast_scale;
     var _y = _layout.toast.y;
     if (_layout.toast_direction < 0) _y = _layout.toast.y + _layout.toast.h; // bottom edge of the stack
     for (var _i = 0; _i < array_length(_ui.toasts); ++_i) {
         var _toast = _ui.toasts[_i];
         if (_toast.state == "queued") continue;
-        var _h = (_toast.strip ? 170 : 112) * _layout.scale;
+        var _h = round((_toast.strip ? 170 : 112) * _ts);
         var _top = _layout.toast_direction > 0 ? _y : _y - _h;
-        gm48_ui_draw_toast(_ui, _toast, { x: _layout.toast.x, y: _top, w: _layout.toast.w, h: _h }, _layout.scale);
-        _y += (_h + 12 * _layout.scale) * _layout.toast_direction;
+        gm48_ui_draw_toast(_ui, _toast, { x: _layout.toast.x, y: _top, w: _layout.toast.w, h: _h }, _ts);
+        _y += (_h + round(12 * _ts)) * _layout.toast_direction;
     }
 
+    matrix_set(matrix_world, _matrix);
     draw_set_font(_font);
     draw_set_colour(_colour);
     draw_set_alpha(_alpha);
@@ -65,7 +76,8 @@ function gm48_ui_text(_x, _y, _text, _colour, _halign = fa_left, _valign = fa_to
     draw_set_colour(_colour);
     draw_set_halign(_halign);
     draw_set_valign(_valign);
-    draw_text(_x, _y, _text);
+    var _k = gm48_ui_text_scale();
+    draw_text_transformed(_x, _y, _text, _k, _k, 0);
 }
 
 /// The gm48 logo at a height, top-left at x, y. Falls back to the words when it is missing.
@@ -86,10 +98,10 @@ function gm48_ui_logo(_x, _y, _height, _scale) {
 function gm48_ui_draw_prompt(_ui, _action, _label, _x, _y, _align, _scale, _primary = false) {
     var _key = gm48_ui_key_label(_ui, _action);
     gm48_ui_font("key", _scale);
-    var _key_w = max(32 * _scale, string_width(_key) + 16 * _scale), _key_h = 30 * _scale;
+    var _key_w = max(32 * _scale, gm48_ui_width(_key) + 16 * _scale), _key_h = 30 * _scale;
     if (_primary) gm48_ui_font("key", _scale);
     else gm48_ui_font("small", _scale);
-    var _label_w = _label == "" ? 0 : string_width(_label) + 10 * _scale;
+    var _label_w = _label == "" ? 0 : gm48_ui_width(_label) + 10 * _scale;
     var _pad = _primary ? 6 * _scale : 0;
     var _w = _pad + _key_w + _label_w + (_primary ? 12 * _scale : 0);
     var _left = _align == fa_right ? _x - _w : _x;
@@ -135,7 +147,7 @@ function gm48_ui_draw_sign_in(_ui, _rect, _s) {
         _y += 48 * _s;
         gm48_ui_font("body", _s);
         draw_set_colour(GM48_UI_MUTED);
-        draw_text_ext(_x, _y, "Your scores and achievements now count. Back to the game in a moment.", 27 * _s, _w);
+        gm48_ui_text_ext(_x, _y, "Your scores and achievements now count. Back to the game in a moment.", 27 * _s, _w);
         return;
     }
 
@@ -143,13 +155,13 @@ function gm48_ui_draw_sign_in(_ui, _rect, _s) {
     draw_set_colour(GM48_UI_SECONDARY);
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
-    draw_text_ext(_x, _y, "Keep your scores and achievements", 36 * _s, _w);
-    _y += string_height_ext("Keep your scores and achievements", 36 * _s, _w) + 10 * _s;
+    gm48_ui_text_ext(_x, _y, "Keep your scores and achievements", 36 * _s, _w);
+    _y += gm48_ui_height_ext("Keep your scores and achievements", 36 * _s, _w) + 10 * _s;
     gm48_ui_font("body", _s);
     draw_set_colour(GM48_UI_MUTED);
     var _line = _client.last_error != "" && _client.phase == "signed_out" ? _client.last_error : "Sign in with your gm48 account. Your game stays open while you do.";
-    draw_text_ext(_x, _y, _line, 27 * _s, _w);
-    _y += string_height_ext(_line, 27 * _s, _w) + 26 * _s;
+    gm48_ui_text_ext(_x, _y, _line, 27 * _s, _w);
+    _y += gm48_ui_height_ext(_line, 27 * _s, _w) + 26 * _s;
 
     var _address = is_struct(_client.code) ? gm48_ui_address(_client.code.verification_uri) : "gm48.net";
     var _steps = ["On your phone or computer, open " + _address, "Enter this code"];
@@ -159,11 +171,11 @@ function gm48_ui_draw_sign_in(_ui, _rect, _s) {
         gm48_ui_font("title", _s * 0.76);
         gm48_ui_text(_x + 17 * _s, _y + 17 * _s, string(_i + 1), GM48_UI_ON_PRIMARY, fa_center, fa_middle);
         gm48_ui_font("body", _s);
-        var _step_h = string_height_ext(_steps[_i], 24 * _s, _w - 50 * _s);
+        var _step_h = gm48_ui_height_ext(_steps[_i], 24 * _s, _w - 50 * _s);
         draw_set_colour(GM48_UI_TEXT);
         draw_set_halign(fa_left);
         draw_set_valign(fa_top);
-        draw_text_ext(_x + 50 * _s, _y + 17 * _s - min(_step_h, 24 * _s) / 2, _steps[_i], 24 * _s, _w - 50 * _s);
+        gm48_ui_text_ext(_x + 50 * _s, _y + 17 * _s - min(_step_h, 24 * _s) / 2, _steps[_i], 24 * _s, _w - 50 * _s);
         _y += max(48 * _s, _step_h + 24 * _s);
     }
 
@@ -229,7 +241,7 @@ function gm48_ui_draw_toast(_ui, _toast, _rect, _s) {
     gm48_ui_text(_tx, _y + 38 * _s, _toast.title, GM48_UI_TEXT);
     gm48_ui_font("small", _s);
     draw_set_colour(GM48_UI_MUTED);
-    draw_text_ext(_tx, _y + 66 * _s, _toast.description, 20 * _s, _tw);
+    gm48_ui_text_ext(_tx, _y + 66 * _s, _toast.description, 20 * _s, _tw);
 
     if (_toast.strip) {
         var _sy = _y + 112 * _s;
@@ -295,7 +307,7 @@ function gm48_ui_draw_leaderboard(_ui, _rect, _s) {
         draw_set_colour(GM48_UI_TEXT);
         draw_set_halign(fa_left);
         draw_set_valign(fa_middle);
-        draw_text_ext(_x + 16 * _s, _y + 24 * _s, _line, 20 * _s, _w - 170 * _s);
+        gm48_ui_text_ext(_x + 16 * _s, _y + 24 * _s, _line, 20 * _s, _w - 170 * _s);
         gm48_ui_draw_prompt(_ui, "sign_in", "Sign in", _x + _w - 16 * _s, _y + 9 * _s, fa_right, _s, true);
         _y += 70 * _s;
     }
@@ -328,7 +340,7 @@ function gm48_ui_draw_leaderboard(_ui, _rect, _s) {
 
     // Rows slide in the direction of a page change.
     var _slide = _ui.motion() ? 12 * _s * _ui._page_direction * (1 - gm48_ui_ease_out(_ui.progress(_ui._page_born, 150))) : 0;
-    var _mx = _ui._input.mouse_x(), _my = _ui._input.mouse_y();
+    var _pointer = _ui.pointer(), _mx = _pointer[0], _my = _pointer[1];
     for (var _i = 0; _i < array_length(_rows) && _i < 9; ++_i) {
         var _row = _rows[_i];
         var _ry = _y + _i * _row_h;
@@ -365,9 +377,9 @@ function gm48_ui_draw_leaderboard(_ui, _rect, _s) {
         gm48_ui_font(_you ? "title" : "body", _you ? _s * 0.8 : _s);
         gm48_ui_text(_x + 98 * _s + _slide, _ry + _row_h / 2, _row.player, GM48_UI_TEXT, fa_left, fa_middle);
         if (_you) {
-            var _pill_x = _x + 98 * _s + _slide + string_width(_row.player) + 10 * _s;
+            var _pill_x = _x + 98 * _s + _slide + gm48_ui_width(_row.player) + 10 * _s;
             gm48_ui_font("label", _s);
-            var _pill_w = string_width("YOU") + 16 * _s;
+            var _pill_w = gm48_ui_width("YOU") + 16 * _s;
             gm48_ui_box(_pill_x, _ry + _row_h / 2 - 10 * _s, _pill_w, 20 * _s, 10 * _s, GM48_UI_SECONDARY);
             gm48_ui_text(_pill_x + _pill_w / 2, _ry + _row_h / 2, "YOU", GM48_UI_CANVAS, fa_center, fa_middle);
         }
@@ -383,7 +395,7 @@ function gm48_ui_draw_leaderboard(_ui, _rect, _s) {
     gm48_ui_font("small", _s);
     var _pages = "Page " + string(max(1, _board.page)) + " of " + string(_board.pages);
     gm48_ui_text(_px, _fy + 15 * _s, _pages, GM48_UI_MUTED, fa_left, fa_middle);
-    _px += string_width(_pages) + 10 * _s;
+    _px += gm48_ui_width(_pages) + 10 * _s;
     gm48_ui_draw_prompt(_ui, "page_next", "", _px, _fy, fa_left, _s);
     var _rx = _x + _w;
     _rx -= gm48_ui_draw_prompt(_ui, "back", _ui.config.prompts.menu, _rx, _fy, fa_right, _s) + 28 * _s;

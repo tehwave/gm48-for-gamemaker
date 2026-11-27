@@ -22,6 +22,7 @@ function gm48_config() {
             enabled: true,
             sign_in_key: vk_f1,            // opens sign-in from a toast's "Sign in" strip
             toast_corner: "top_right",     // or "top_left", "bottom_right", "bottom_left"
+            scale: 1,                      // 1.25 makes the screens a quarter bigger, for players who want larger text
             reduced_motion: false,         // fades only; tie it to your own accessibility setting
             leaderboard_heading: "Leaderboards",                  // the leaderboard screen's heading
             prompts: { play_again: "Play again", menu: "Menu" }, // the leaderboard's two prompts

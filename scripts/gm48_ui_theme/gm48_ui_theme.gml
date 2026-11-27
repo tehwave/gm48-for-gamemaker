@@ -21,31 +21,52 @@
 #macro GM48_UI_BRONZE make_colour_rgb(205, 127, 50)     // #cd7f32
 #macro GM48_UI_DIM make_colour_rgb(11, 10, 24)          // #0b0a18, at 70% behind panels
 
-/// Set one of the screens' fonts at the current scale: "heading" (30 px), "title" (21),
-/// "body" (18), "small" (15), "label" (12, for capitals), "key" (13) or "code" (48).
-/// Fonts are Montserrat from the included files, loaded once per scale. If a build cannot
-/// load them, GameMaker's own font is used, so text still shows.
+/// Set one of the screens' text styles at the current scale: "heading" (30 px), "title"
+/// (21), "body" (18), "small" (15), "label" (12, for capitals), "key" (13) or "code" (48).
+/// Text uses two SDF font assets made from Montserrat (fnt_gm48 and fnt_gm48_body), drawn
+/// scaled from one texture, so it stays sharp at any size and works in browser builds.
+/// Draw and measure with gm48_ui_text, gm48_ui_text_ext, gm48_ui_width and
+/// gm48_ui_height_ext, which apply the scale.
 /// @param {String} _kind
-/// @param {Real} _scale
+/// @param {Real} _scale the screens' scale from gm48_ui_layout
 function gm48_ui_font(_kind, _scale) {
-    static _cache = {};
-    var _sizes = { heading: [30, true], title: [21, true], body: [18, false], small: [15, false], label: [12, true], key: [13, true], code: [48, true] };
-    _scale = gm48_ui_font_scale(_scale);
-    var _key = _kind + "@" + string(_scale);
-    if (!variable_struct_exists(_cache, _key)) {
-        var _size = _sizes[$ _kind];
-        var _file = _size[1] ? "Montserrat-SemiBold.ttf" : "Montserrat-Regular.ttf";
-        _cache[$ _key] = file_exists(_file) ? font_add(_file, max(6, round(_size[0] * _scale)), false, false, 32, 255) : -1;
-    }
-    var _font = _cache[$ _key];
-    draw_set_font((is_real(_font) || is_handle(_font)) && font_exists(_font) ? _font : -1);
+    static _sizes = { heading: [30, true], title: [21, true], body: [18, false], small: [15, false], label: [12, true], key: [13, true], code: [48, true] };
+    var _size = _sizes[$ _kind];
+    draw_set_font(_size[1] ? fnt_gm48 : fnt_gm48_body);
+    global.__gm48_text_scale = _size[0] * _scale / GM48_UI_FONT_SIZE;
 }
 
-/// The scale fonts are made at: rounded to quarters, so a window being resized makes a
-/// handful of fonts, not one per size it passes through.
-/// @param {Real} _scale
-function gm48_ui_font_scale(_scale) {
-    return max(0.25, round(_scale * 4) / 4);
+#macro GM48_UI_FONT_SIZE 32 // the pixel size the SDF fonts were made at (tools/make_sdf_font.py)
+
+/// The scale the current text style draws at.
+function gm48_ui_text_scale() {
+    return variable_global_exists("__gm48_text_scale") ? global.__gm48_text_scale : 1;
+}
+
+/// The width of a string in the current text style, in screen pixels.
+/// @param {String} _text
+function gm48_ui_width(_text) {
+    return string_width(_text) * gm48_ui_text_scale();
+}
+
+/// The height of wrapped text in the current text style, in screen pixels.
+/// @param {String} _text
+/// @param {Real} _sep line spacing in screen pixels
+/// @param {Real} _w wrap width in screen pixels
+function gm48_ui_height_ext(_text, _sep, _w) {
+    var _k = gm48_ui_text_scale();
+    return string_height_ext(_text, _sep / _k, _w / _k) * _k;
+}
+
+/// Wrapped text in the current text style. Colour and alignment are the current ones.
+/// @param {Real} _x
+/// @param {Real} _y
+/// @param {String} _text
+/// @param {Real} _sep line spacing in screen pixels
+/// @param {Real} _w wrap width in screen pixels
+function gm48_ui_text_ext(_x, _y, _text, _sep, _w) {
+    var _k = gm48_ui_text_scale();
+    draw_text_ext_transformed(_x, _y, _text, _sep / _k, _w / _k, _k, _k, 0);
 }
 
 /// A new best counting up to its value, or the value itself when nothing counts.

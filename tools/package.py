@@ -25,12 +25,14 @@ EXAMPLE = DIST / 'gm48-for-gamemaker-example.yyz'
 PACKAGE_RESOURCES = {
     'obj_gm48', 'gm48_config', 'gm48_core', 'gm48_util', 'gm48_leaderboards',
     'gm48_achievements', 'gm48_relay_protocol', 'gm48_relay', 'gm48_multiplayer',
-    'gm48_ui', 'gm48_ui_layout', 'gm48_ui_theme', 'gm48_ui_draw',
+    'gm48_ui', 'gm48_ui_layout', 'gm48_ui_theme', 'gm48_ui_draw', 'fnt_gm48', 'fnt_gm48_body',
 }
 # The screens' fonts and pictures travel with the package as included files.
-SCREEN_FILES = ('Montserrat-Regular.ttf', 'Montserrat-SemiBold.ttf', 'OFL-Montserrat.txt', 'gm48-logo-navbar.png', 'gm48-icon-256x256.png')
+# The fonts are SDF font assets made from Montserrat (tools/make_sdf_font.py), so only the
+# licence travels as a file.
+SCREEN_FILES = ('OFL-Montserrat.txt', 'gm48-logo-navbar.png', 'gm48-icon-256x256.png')
 PACKAGE_FILES = {'gm48-README.txt', 'GM48-LICENSE.txt', *SCREEN_FILES}
-NOT_IN_PACKAGE = ('rm_', 'obj_example', 'obj_test_runner', 'obj_relay_test', 'gm48_test_', 'example_')
+NOT_IN_PACKAGE = ('rm_', 'obj_example', 'obj_test_runner', 'obj_relay_test', 'gm48_test_', 'example_', '.ttf')
 EXAMPLE_ROOMS = {'rm_start', 'rm_leaderboard', 'rm_achievements', 'rm_multiplayer'}
 
 

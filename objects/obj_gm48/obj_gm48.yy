@@ -61,7 +61,7 @@
       "$GMEvent": "v1",
       "%Name": "",
       "collisionObjectId": null,
-      "eventNum": 64,
+      "eventNum": 75,
       "eventType": 8,
       "isDnD": false,
       "name": "",

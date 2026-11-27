@@ -199,26 +199,54 @@ function gm48_test_ui() {
     gm48_check(abs(_ui.progress(_start, 600) - 0.5) < 0.001 && !_ui.motion(), "reduced motion turns every progress into a 200 ms fade");
     _client.dispose();
 
-    // Layout: the canvas at 1280x720, scaled and kept inside the margin elsewhere.
+    // The view: how the game's GUI maps onto the window.
+    var _view = gm48_ui_view(480, 270, [0, 0, 1280, 720], 1280, 720);
+    gm48_check(_view.w == 1280 && _view.h == 720 && abs(_view.k - 0.375) < 0.0001 && _view.tx == 0 && _view.ty == 0, "a 480x270 GUI on a 1280x720 window draws in 1280x720 window pixels");
+    _view = gm48_ui_view(480, 270, [0, 68.75, 1000, 631.25], 1000, 700);
+    gm48_check(_view.w == 1000 && abs(_view.k - 0.48) < 0.0001 && abs(_view.ty - 0.25) < 0.0001, "a letterboxed window snaps the canvas to a whole pixel");
+    _view = gm48_ui_view(1000, 700, [0, 68.75, 1000, 631.25], 1000, 700);
+    gm48_check(_view.w == 1000 && _view.h == 562.5 && _view.k == 1 && _view.tx == 0 && _view.ty == 69, "with a maximised GUI the screens still stay inside the game's area");
+    _view = gm48_ui_view(500, 350, [0, 68.75, 1000, 631.25], 1000, 700);
+    gm48_check(abs(_view.k - 0.5) < 0.0001 && _view.ty == 69, "a maximised GUI at half scale maps half a unit per pixel");
+    _view = gm48_ui_view(1280, 720, [0, 0, 1636, 1227], 1636, 1218);
+    gm48_check(_view.w == 1636 && _view.h == 1218 && _view.ty == 0, "a game area reported larger than the window is clipped to the window");
+    _view = gm48_ui_view(1920, 1080, [0, 0, 1280, 720], 1280, 720);
+    gm48_check(abs(_view.k - 1.5) < 0.0001, "a GUI bigger than the window scales down");
+
+    // The pointer follows the view.
+    _client = gm48_test_ui_client();
+    _client.ui._view = gm48_ui_view(480, 270, [0, 0, 1280, 720], 1280, 720);
+    _client.ui._input.mouse = [48, 27];
+    var _pointer = _client.ui.pointer();
+    gm48_check(abs(_pointer[0] - 128) < 0.001 && abs(_pointer[1] - 72) < 0.001, "the mouse is read in window pixels");
+    _client.ui._view = gm48_ui_view(1000, 700, [0, 68.75, 1000, 631.25], 1000, 700);
+    _client.ui._input.mouse = [100, 169];
+    _pointer = _client.ui.pointer();
+    gm48_check(abs(_pointer[0] - 100) < 0.001 && abs(_pointer[1] - 100) < 0.001, "with a maximised GUI the mouse is measured from the game's area");
+    _client.dispose();
+
+    // Layout: one scale from the shortest side, panels fitted inside the safe margin.
     var _layout = gm48_ui_layout(1280, 720, "top_right");
-    gm48_check(_layout.scale == 1 && _layout.sign_in.x == 340 && _layout.sign_in.y == 60 && _layout.sign_in.w == 600, "the sign-in panel sits where the canvas has it");
-    gm48_check(_layout.leaderboard.x == 320 && _layout.leaderboard.w == 640 && _layout.leaderboard.y == 40, "the leaderboard sits where the canvas has it");
-    gm48_check(_layout.toast.x == 800 && _layout.toast.y == 40 && _layout.toast.w == 440, "the first toast slot is inside the margin");
-    var _sizes = [[1920, 1080], [960, 540], [1280, 1024], [2560, 1080]];
-    for (var _s = 0; _s < array_length(_sizes); ++_s) {
-        var _w = _sizes[_s][0], _h = _sizes[_s][1];
+    gm48_check(abs(_layout.scale - 0.9) < 0.0001 && _layout.margin == 36, "720 px tall: scale 0.9, a 36 px safe margin");
+    gm48_check(abs(gm48_ui_layout(1280, 800).scale - 1) < 0.0001 && abs(gm48_ui_layout(1920, 1080).scale - 1.35) < 0.0001 && abs(gm48_ui_layout(3840, 2160).scale - 2.7) < 0.0001, "the scale follows the shortest side");
+    gm48_check(abs(gm48_ui_layout(480, 270).scale - 0.7) < 0.0001, "small windows keep text readable");
+    gm48_check(abs(gm48_ui_layout(1280, 720, "top_right", 1.25).scale - 1.125) < 0.0001, "ui.scale multiplies the scale");
+    var _sizes = [[1280, 720], [1920, 1080], [3840, 2160], [1280, 800], [640, 360], [480, 270], [800, 600], [2560, 1080], [720, 1280], [390, 844]];
+    for (var _i = 0; _i < array_length(_sizes); ++_i) {
+        var _w = _sizes[_i][0], _h = _sizes[_i][1];
         _layout = gm48_ui_layout(_w, _h, "top_right");
-        var _margin = 40 * _layout.scale;
-        var _inside = _layout.toast.x >= _margin - 0.5 && _layout.toast.x + _layout.toast.w <= _w - _margin + 0.5 && _layout.toast.y >= _margin - 0.5;
-        var _centred = abs(_layout.sign_in.x + _layout.sign_in.w / 2 - _w / 2) < 1 && abs(_layout.leaderboard.y + _layout.leaderboard.h / 2 - _h / 2) < 1;
-        gm48_check(_inside && _centred && _layout.leaderboard.y >= 0 && _layout.leaderboard.y + _layout.leaderboard.h <= _h, "layout at " + string(_w) + "x" + string(_h) + " scales, centres and keeps the margin");
+        var _m = _layout.margin;
+        var _inside = function(_r, _w, _h, _m) { return _r.x >= _m - 1 && _r.y >= _m - 1 && _r.x + _r.w <= _w - _m + 1 && _r.y + _r.h <= _h - _m + 1; };
+        var _centred = abs(_layout.sign_in.x + _layout.sign_in.w / 2 - _w / 2) <= 1 && abs(_layout.leaderboard.y + _layout.leaderboard.h / 2 - _h / 2) <= 1;
+        var _toast_ok = _layout.toast.x >= _m && _layout.toast.x + _layout.toast.w <= _w - _m && _layout.toast.y >= _m;
+        gm48_check(_inside(_layout.sign_in, _w, _h, _m) && _inside(_layout.leaderboard, _w, _h, _m) && _centred && _toast_ok, "at " + string(_w) + "x" + string(_h) + " every screen fits inside the safe margin, centred");
     }
     var _corners = ["top_left", "top_right", "bottom_left", "bottom_right"];
     for (var _c = 0; _c < array_length(_corners); ++_c) {
         _layout = gm48_ui_layout(1280, 720, _corners[_c]);
         var _bottom = string_pos("bottom", _corners[_c]) == 1;
-        var _toast_h = 170;
-        var _ok = _layout.toast.x >= 40 && _layout.toast.x + 440 <= 1240 && (_bottom ? _layout.toast.y + _toast_h <= 680 + 0.5 && _layout.toast_direction == -1 : _layout.toast.y == 40 && _layout.toast_direction == 1);
+        var _m = _layout.margin;
+        var _ok = _layout.toast.x >= _m && _layout.toast.x + _layout.toast.w <= 1280 - _m && (_bottom ? _layout.toast.y + _layout.toast.h <= 720 - _m && _layout.toast_direction == -1 : _layout.toast.y == _m && _layout.toast_direction == 1);
         gm48_check(_ok, "the " + _corners[_c] + " toast stays inside the margin");
     }
 }

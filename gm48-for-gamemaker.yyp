@@ -98,108 +98,6 @@
   "resources": [
     {
       "id": {
-        "name": "obj_example_achievements",
-        "path": "objects/obj_example_achievements/obj_example_achievements.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "obj_example_leaderboard",
-        "path": "objects/obj_example_leaderboard/obj_example_leaderboard.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "obj_example_multiplayer",
-        "path": "objects/obj_example_multiplayer/obj_example_multiplayer.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "obj_example_shots",
-        "path": "objects/obj_example_shots/obj_example_shots.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "obj_example_start",
-        "path": "objects/obj_example_start/obj_example_start.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "obj_gm48",
-        "path": "objects/obj_gm48/obj_gm48.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "obj_live_test",
-        "path": "objects/obj_live_test/obj_live_test.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "obj_relay_test",
-        "path": "objects/obj_relay_test/obj_relay_test.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "obj_test_runner",
-        "path": "objects/obj_test_runner/obj_test_runner.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "rm_achievements",
-        "path": "rooms/rm_achievements/rm_achievements.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "rm_example_shots",
-        "path": "rooms/rm_example_shots/rm_example_shots.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "rm_leaderboard",
-        "path": "rooms/rm_leaderboard/rm_leaderboard.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "rm_live_test",
-        "path": "rooms/rm_live_test/rm_live_test.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "rm_multiplayer",
-        "path": "rooms/rm_multiplayer/rm_multiplayer.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "rm_relay_test",
-        "path": "rooms/rm_relay_test/rm_relay_test.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "rm_start",
-        "path": "rooms/rm_start/rm_start.yy"
-      }
-    },
-    {
-      "id": {
-        "name": "rm_tests",
-        "path": "rooms/rm_tests/rm_tests.yy"
-      }
-    },
-    {
-      "id": {
         "name": "example_config",
         "path": "scripts/example_config/example_config.yy"
       }
@@ -208,6 +106,18 @@
       "id": {
         "name": "example_ui",
         "path": "scripts/example_ui/example_ui.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "fnt_gm48",
+        "path": "fonts/fnt_gm48/fnt_gm48.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "fnt_gm48_body",
+        "path": "fonts/fnt_gm48_body/fnt_gm48_body.yy"
       }
     },
     {
@@ -364,6 +274,108 @@
       "id": {
         "name": "gm48_util",
         "path": "scripts/gm48_util/gm48_util.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "obj_example_achievements",
+        "path": "objects/obj_example_achievements/obj_example_achievements.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "obj_example_leaderboard",
+        "path": "objects/obj_example_leaderboard/obj_example_leaderboard.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "obj_example_multiplayer",
+        "path": "objects/obj_example_multiplayer/obj_example_multiplayer.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "obj_example_shots",
+        "path": "objects/obj_example_shots/obj_example_shots.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "obj_example_start",
+        "path": "objects/obj_example_start/obj_example_start.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "obj_gm48",
+        "path": "objects/obj_gm48/obj_gm48.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "obj_live_test",
+        "path": "objects/obj_live_test/obj_live_test.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "obj_relay_test",
+        "path": "objects/obj_relay_test/obj_relay_test.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "obj_test_runner",
+        "path": "objects/obj_test_runner/obj_test_runner.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "rm_achievements",
+        "path": "rooms/rm_achievements/rm_achievements.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "rm_example_shots",
+        "path": "rooms/rm_example_shots/rm_example_shots.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "rm_leaderboard",
+        "path": "rooms/rm_leaderboard/rm_leaderboard.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "rm_live_test",
+        "path": "rooms/rm_live_test/rm_live_test.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "rm_multiplayer",
+        "path": "rooms/rm_multiplayer/rm_multiplayer.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "rm_relay_test",
+        "path": "rooms/rm_relay_test/rm_relay_test.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "rm_start",
+        "path": "rooms/rm_start/rm_start.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "rm_tests",
+        "path": "rooms/rm_tests/rm_tests.yy"
       }
     }
   ],
