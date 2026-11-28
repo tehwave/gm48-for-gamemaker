@@ -6,41 +6,6 @@ if (!is_struct(_multiplayer)) {
 }
 var _relay = _multiplayer.relay;
 
-// Relay events: who is here and what they sent.
-var _events = _multiplayer.poll();
-for (var _i = 0; _i < array_length(_events); ++_i) {
-    var _event = _events[_i];
-    switch (_event.type) {
-        case "leave":
-            variable_struct_remove(players, string(_event.slot));
-            break;
-        case "message":
-            if (_relay.slot == 0 && _event.size >= 2) {
-                // Host: a peer's input, two signed bytes.
-                var _player = players[$ string(_event.slot)];
-                if (is_struct(_player)) {
-                    _player.x = clamp(_player.x + buffer_peek(_event.buffer, 0, buffer_s8) * 4, 160, 1120);
-                    _player.y = clamp(_player.y + buffer_peek(_event.buffer, 1, buffer_s8) * 4, 190, 560);
-                }
-            } else if (_relay.slot != 0 && _event.size >= 1) {
-                // Peer: every position from the host.
-                var _count = buffer_peek(_event.buffer, 0, buffer_u8);
-                for (var _p = 0; _p < _count && 1 + _p * 5 + 5 <= _event.size; ++_p) {
-                    var _offset = 1 + _p * 5;
-                    players[$ string(buffer_peek(_event.buffer, _offset, buffer_u8))] = {
-                        x: buffer_peek(_event.buffer, _offset + 1, buffer_u16),
-                        y: buffer_peek(_event.buffer, _offset + 3, buffer_u16),
-                    };
-                }
-            }
-            break;
-        case "closed":
-            notice = _event.message;
-            players = {};
-            break;
-    }
-}
-
 // Everyone the relay lists gets a square.
 for (var _i = 0; _i < array_length(_relay.peers); ++_i) {
     var _key = string(_relay.peers[_i].slot);
@@ -79,14 +44,14 @@ if (_relay.state == "welcomed") {
                 buffer_write(_buffer, buffer_u16, round(_player.x));
                 buffer_write(_buffer, buffer_u16, round(_player.y));
             }
-            _relay.send_to_all(_buffer, buffer_tell(_buffer));
+            _multiplayer.send_bytes(_buffer, buffer_tell(_buffer));
             buffer_delete(_buffer);
         }
     } else if (_dx != 0 || _dy != 0) {
         var _input = buffer_create(2, buffer_fixed, 1);
         buffer_write(_input, buffer_s8, _dx);
         buffer_write(_input, buffer_s8, _dy);
-        _relay.send_to_host(_input, 2);
+        _multiplayer.send_bytes(_input, 2);
         buffer_delete(_input);
     }
     if (keyboard_check_pressed(ord("L"))) {

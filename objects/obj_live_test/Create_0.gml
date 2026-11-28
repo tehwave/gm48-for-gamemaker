@@ -32,8 +32,20 @@ restored = undefined;
 step = "catalog";
 step_started = current_time;
 printed_codes = false;
+host_joined = false;
+peer_joined = false;
 host_heard_peer = false;
 host_saw_leave = false;
+
+// The match is heard through events, as a game hears it.
+host.on(GM48_EVENT_MATCH_JOINED, function(_event) { host_joined = true; });
+peer.on(GM48_EVENT_MATCH_JOINED, function(_event) { peer_joined = true; });
+host.on(GM48_EVENT_MESSAGE, function(_event) {
+    if (_event.from == 1 && is_struct(_event.data) && gm48_field(_event.data, "ping") == 42) host_heard_peer = true;
+});
+host.on(GM48_EVENT_PLAYER_LEFT, function(_event) {
+    if (_event.player.slot == 1 && _event.reason == GM48_REASON_LEFT) host_saw_leave = true;
+});
 results = [];
 last_http_error = "";
 

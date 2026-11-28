@@ -4,15 +4,6 @@ host.step();
 peer.step();
 if (!is_undefined(restored)) restored.step();
 
-// Relay events are read every frame so none are missed.
-var _host_events = host.multiplayer.poll();
-for (var _i = 0; _i < array_length(_host_events); ++_i) {
-    var _event = _host_events[_i];
-    if (_event.type == "message" && _event.slot == 1 && _event.size == 1 && buffer_peek(_event.buffer, 0, buffer_u8) == 0x2a) host_heard_peer = true;
-    if (_event.type == "leave" && _event.slot == 1) host_saw_leave = true;
-}
-peer.multiplayer.poll();
-
 if (step == "passed" || string_pos("failed", step) == 1) exit;
 var _limit = step == "approve" ? 180000 : 45000;
 if (current_time - step_started > _limit) {
@@ -145,14 +136,15 @@ switch (step) {
         break;
 
     case "host":
-        host.multiplayer.host({ topology: "host", max_players: 4 });
+        host.multiplayer.host({ topology: GM48_TOPOLOGY_HOST, max_players: 4 });
         step = "host_wait";
         break;
 
     case "host_wait":
-        if (host.multiplayer.relay.state == "welcomed") {
-            peer.multiplayer.join_code(host.multiplayer.session.join_code);
-            advance("join_wait", "hosted a session; join code " + host.multiplayer.session.join_code);
+        if (host_joined) {
+            var _code = host.multiplayer.match().code;
+            peer.multiplayer.join_code(_code);
+            advance("join_wait", "hosted a session; join code " + _code);
         } else if (host.multiplayer.message != "") {
             fail("hosting failed: " + host.multiplayer.message);
             exit;
@@ -160,12 +152,12 @@ switch (step) {
         break;
 
     case "join_wait":
-        if (peer.multiplayer.relay.state == "welcomed") {
-            var _payload = buffer_create(1, buffer_fixed, 1);
-            buffer_poke(_payload, 0, buffer_u8, 0x2a);
-            peer.multiplayer.relay.send_to_host(_payload, 1);
-            buffer_delete(_payload);
-            advance("message_wait", "second player joined by code at slot " + string(peer.multiplayer.relay.slot));
+        if (peer_joined) {
+            if (!peer.multiplayer.send({ ping: 42 })) {
+                fail("the player could not send");
+                exit;
+            }
+            advance("message_wait", "second player joined by code at slot " + string(peer.multiplayer.match().slot));
         } else if (peer.multiplayer.message != "") {
             fail("joining failed: " + peer.multiplayer.message);
             exit;
