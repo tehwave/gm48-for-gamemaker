@@ -32,7 +32,7 @@ What has actually been run, and where. GameMaker LTS 2026 (IDE 2026.0.0.16, runt
 | `gm48_test_problems` | each setup problem said once, in plain words |
 | `gm48_test_api` | the `gm48_` functions, creating the client, and modules that are off |
 | `gm48_test_api_multiplayer` | the `gm48_` multiplayer functions |
-| `gm48_test_api_multiplayer_safe` | the multiplayer calls repeated every Step, as a jam game calls them |
+| `gm48_test_api_multiplayer_safe` | the multiplayer calls repeated every Step, as a game jam entry calls them |
 
 ## Screens
 

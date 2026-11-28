@@ -1,5 +1,5 @@
-/// gm48's colours, fonts and pictures for the package's screens, from gm48.net's DESIGN.md.
-/// Copy these with gm48_ui_draw if you build your own screens in gm48's style.
+/// GM48's colours, fonts and pictures for the package's screens, from gm48.net's DESIGN.md.
+/// Copy these with gm48_ui_draw if you build your own screens in GM48's style.
 
 #macro GM48_UI_CANVAS make_colour_rgb(28, 28, 28)       // #1c1c1c
 #macro GM48_UI_PANEL make_colour_rgb(33, 33, 33)        // #212121

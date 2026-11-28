@@ -110,7 +110,7 @@ function gm48_player() {
     return { id: _client.user.id, name: _client.user.name, avatar: _client.user.avatar };
 }
 
-/// The text for your menu's account item: "Sign in to gm48" or "Sign out <name>".
+/// The text for your menu's account item: "Sign in to GM48" or "Sign out <name>".
 /// @return {String}
 function gm48_account_label() {
     return gm48_client().account_label();

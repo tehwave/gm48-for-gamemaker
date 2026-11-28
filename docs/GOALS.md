@@ -1,10 +1,10 @@
-# What gm48 for GameMaker is for
+# What gm48.net for GameMaker is for
 
 Every change to the package, its screens, its docs and gm48.net's game dashboard is judged against this page.
 
 ## The goal
 
-A team in a 48-hour jam should get gm48 features into their game almost for free. Every minute they spend on our package is a minute taken from their game. They came to make a game, not systems. So the package stays out of the way: it never costs them debugging, playtesting or building anything that has nothing to do with their gameplay.
+A team in a 48-hour game jam should get GM48 features into their game almost for free. Every minute they spend on our package is a minute taken from their game. They came to make a game, not systems. So the package stays out of the way: it never costs them debugging, playtesting or building anything that has nothing to do with their gameplay.
 
 ## Who it is for
 
@@ -27,7 +27,7 @@ A direction worth building toward: the dashboard gives one block to paste, with 
 2. **Leaderboards.** One call to submit a score when a run, a level or the game ends. The board shows on the game's page on gm48.net and inside the game with almost no effort. The ready-made leaderboard screen is part of "easy", not an extra.
 3. **Multiplayer.** The hardest feature, and one a team chooses on purpose. It still gets a clear path, but it may ask more of them.
 
-**Profile** sits beside these rather than above them: for a team that wants to greet the player by name or use their gm48 identity. Sign-in exists to serve the other features, and the player is only asked when something needs it.
+**Profile** sits beside these rather than above them: for a team that wants to greet the player by name or use their GM48 identity. Sign-in exists to serve the other features, and the player is only asked when something needs it.
 
 ## How to measure it
 

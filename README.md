@@ -1,6 +1,6 @@
 # gm48.net for GameMaker
 
-Give your GameMaker game gm48.net achievements and leaderboards with one line each, and online multiplayer when you want it. You make the achievements and leaderboards on gm48.net, and the package draws the achievement pop-ups, the leaderboard and the sign-in screen for you, in gm48's style. Players sign in by approving a short code on gm48.net, so your build carries no passwords or secrets, and it works the same in desktop and browser builds.
+Give your GameMaker game gm48.net achievements and leaderboards with one line each, and online multiplayer when you want it. You make the achievements and leaderboards on gm48.net, and the package draws the achievement pop-ups, the leaderboard and the sign-in screen for you, in GM48's style. Players sign in by approving a short code on gm48.net, so your build carries no passwords or secrets, and it works the same in desktop and browser builds.
 
 ![A leaderboard drawn by the package: the top eight players, with the player's own row highlighted](docs/screenshots/06-leaderboard.png)
 
@@ -13,7 +13,7 @@ Both are on the [releases page](https://github.com/tehwave/gm48-for-gamemaker/re
 
 ## Your First Achievement
 
-Your game's page on gm48.net is made when you submit your game to the jam. You can submit early, while the jam runs, and keep uploading new builds until submissions close. Add an achievement there first: open **Dashboard**, your game, then **gm48.net API**, and add one on the **Achievements** tab.
+Your game's page on gm48.net is made when you submit your game to the game jam. You can submit early, while the game jam runs, and keep uploading new builds until submissions close. Add an achievement there first: open **Dashboard**, your game, then **gm48.net API**, and add one on the **Achievements** tab.
 
 1. **Import the package.** In GameMaker, choose **Tools > Import Local Package**, pick `gm48.yymps` and import everything. A `gm48` folder of scripts and objects appears in your Asset Browser.
 
@@ -31,7 +31,7 @@ Your game's page on gm48.net is made when you submit your game to the jam. You c
 
 That's all the setup. The package adds its own screens to your game by itself: you place no object and change no room.
 
-![An achievement pop-up in the top-right corner, with a strip under it: Sign in to gm48 to keep it, and an F1 Sign in button](docs/screenshots/05-toast-sign-in.png)
+![An achievement pop-up in the top-right corner, with a strip under it: Sign in to GM48 to keep it, and an F1 Sign in button](docs/screenshots/05-toast-sign-in.png)
 
 Not signed in? The pop-up offers sign-in. The achievement waits while the game runs and lands on their gm48.net profile when they sign in.
 
@@ -58,7 +58,7 @@ The board opens on the player's page, eight players at a time, with their row hi
 
 Signed out, the board still shows, and the player's best score waits until they sign in.
 
-![A signed-out leaderboard with a bar: You scored 12400. Sign in to gm48 to put it on this board.](docs/screenshots/08-leaderboard-signed-out.png)
+![A signed-out leaderboard with a bar: You scored 12400. Sign in to GM48 to put it on this board.](docs/screenshots/08-leaderboard-signed-out.png)
 
 The board's two prompts are **Play again** and **Menu**. This part is optional: without it, the board closes and your game carries on. To act on them, listen for the board closing, once, for example in your game-over object's Create event (`rm_menu` stands for your own menu room):
 
@@ -93,7 +93,7 @@ Players who signed in before are asked once to sign in again, and nothing they e
 This is optional. The pop-up and the board already offer sign-in when something needs it. An item in your own menu lets players sign in before they play, and sign out on a shared computer. The package gives you its text and does the rest:
 
 ```gml
-// Draw GUI: "Sign in to gm48", or "Sign out Ada" once signed in
+// Draw GUI: "Sign in to GM48", or "Sign out Ada" once signed in
 draw_text(x, y, gm48_account_label());
 
 // When the player chooses the item
@@ -104,7 +104,7 @@ Choosing it opens the sign-in screen. The player presses Enter (or clicks **Open
 
 ![The sign-in screen over a game's menu, showing the address and a code to enter](docs/screenshots/02-sign-in-waiting.png)
 
-While one of the package's screens is open, it uses the keyboard, mouse and gamepad. In objects that read keys or buttons while a gm48 screen can be open (for example your menu), put this at the top of the Step event, so a key isn't used twice:
+While one of the package's screens is open, it uses the keyboard, mouse and gamepad. In objects that read keys or buttons while one of the package's screens can be open (for example your menu), put this at the top of the Step event, so a key isn't used twice:
 
 ```gml
 if (gm48_wants_input()) exit;
@@ -139,7 +139,7 @@ A few things players see are not mistakes:
 
 ## Going Further
 
-Everything below is optional. The basics above are all a jam game needs.
+Everything below is optional. The basics above are all a game jam entry needs.
 
 ### Events
 
@@ -219,7 +219,7 @@ The `gm48_` functions call the client in `global.gm48`, which you can use direct
 
 ## Multiplayer
 
-Multiplayer is the hardest feature; most jam games don't need it. Turn it on with `multiplayer: true` in `gm48_game`. The example's multiplayer room is a small, complete match to copy from.
+Multiplayer is the hardest feature; most game jam entries don't need it. Turn it on with `multiplayer: true` in `gm48_game`. The example's multiplayer room is a small, complete match to copy from.
 
 ### Host or Join
 

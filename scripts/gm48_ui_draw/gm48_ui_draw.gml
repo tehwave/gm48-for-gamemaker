@@ -242,7 +242,7 @@ function gm48_ui_draw_sign_in(_ui, _rect, _s) {
     gm48_ui_draw_prompt(_ui, "back", "Back", _x + _w, _fy, fa_right, _s);
 }
 
-/// One achievement toast. A held award adds the "Sign in to gm48 to keep it" strip.
+/// One achievement toast. A held award adds the "Sign in to GM48 to keep it" strip.
 /// @param {Struct.GM48UI} _ui
 /// @param {Struct} _toast one of _ui.toasts
 /// @param {Struct} _rect { x, y, w, h }
@@ -292,7 +292,7 @@ function gm48_ui_draw_toast(_ui, _toast, _rect, _s) {
         draw_set_colour(GM48_UI_HAIRLINE);
         draw_line(_x + 1, _sy, _x + _w - 1, _sy);
         gm48_ui_font("small", _s);
-        gm48_ui_text(_x + 20 * _s, _sy + 28 * _s, "Sign in to gm48 to keep it", GM48_UI_TEXT, fa_left, fa_middle);
+        gm48_ui_text(_x + 20 * _s, _sy + 28 * _s, "Sign in to GM48 to keep it", GM48_UI_TEXT, fa_left, fa_middle);
         gm48_ui_draw_prompt(_ui, "sign_in", "Sign in", _x + _w - 20 * _s, _sy + 13 * _s, fa_right, _s, true);
     }
 
@@ -366,7 +366,7 @@ function gm48_ui_draw_leaderboard(_ui, _rect, _s) {
         var _held = _client.leaderboards.held();
         var _yours = "";
         for (var _i = 0; _i < array_length(_held); ++_i) if (_held[_i].id == _ui.board_id) _yours = string(_held[_i].value);
-        var _line = _yours != "" ? "You scored " + _yours + ". Sign in to gm48 to put it on this board." : "Sign in to gm48 to put your scores on this board.";
+        var _line = _yours != "" ? "You scored " + _yours + ". Sign in to GM48 to put it on this board." : "Sign in to GM48 to put your scores on this board.";
         gm48_ui_box(_x, _y - 4 * _s, _w, 56 * _s, 8 * _s, GM48_UI_STRIP, GM48_UI_HAIRLINE);
         gm48_ui_font("small", _s);
         draw_set_colour(GM48_UI_TEXT);

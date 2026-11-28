@@ -238,10 +238,10 @@ function GM48(_config) constructor {
         if (is_struct(leaderboards)) leaderboards._held = [];
     };
 
-    /// The text for a menu item: "Sign in to gm48" or "Sign out <name>".
+    /// The text for a menu item: "Sign in to GM48" or "Sign out <name>".
     /// @return {String}
     static account_label = function() {
-        return ready ? "Sign out " + user.name : "Sign in to gm48";
+        return ready ? "Sign out " + user.name : "Sign in to GM48";
     };
 
     /// Ask gm48.net for a sign-in code. Returns false when sign-in cannot start.
