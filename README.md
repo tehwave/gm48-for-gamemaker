@@ -19,7 +19,7 @@ Your game's page on gm48.net is made when you submit your game to the jam. You c
 
 2. **Paste your game's setup code.** In your game's dashboard on gm48.net, open **gm48.net API**. The setup code is on the **Get started** tab: press its **Copy GML** button. In GameMaker's Asset Browser, right-click, choose **Create > Script**, name it `gm48_game`, select everything in it, delete it, and paste. Keep the `function gm48_game()` line as pasted. The setup code holds your game's Game ID and Client ID, the two values that tell gm48.net which game this is, so you never type them. You do this once.
 
-   ![The Get started tab under gm48.net API on gm48.net, with the setup code and its Copy GML button](docs/screenshots/gm48net-setup-block.png)
+   ![The Get started tab under gm48.net API on gm48.net: the setup code with its Copy GML button, then a choice of achievements, leaderboards or multiplayer](docs/screenshots/gm48net-setup-block.png)
 
 3. **Paste the achievement's line.** On the **Achievements** tab of the same page, press **Copy GML** on the achievement's row and paste the line into the event where your game decides the player earned it, for example inside an `if` in your player object's Step event, or in a Collision event:
 
