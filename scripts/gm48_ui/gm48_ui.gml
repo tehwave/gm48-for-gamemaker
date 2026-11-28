@@ -73,7 +73,7 @@ function GM48UI(_core) constructor {
         _hits = [];
     };
 
-    /// The text for your menu item: "Sign in to gm48" or "Sign out <name>".
+    /// The text for your menu item: "Sign in to GM48" or "Sign out <name>".
     /// @return {String}
     static account_label = function() {
         return _client.account_label();

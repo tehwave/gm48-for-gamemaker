@@ -18,7 +18,7 @@ example_prompts([["Up/Down", "Choose"], ["Enter", "Select"], ["H", "Help"]]);
 if (help) {
     example_help([
         "Paste the setup code from gm48.net API into gm48_game.",
-        "Sign in to gm48 is the only gm48 item in this menu: gm48_account_label() and gm48_account_pressed().",
+        "Sign in to GM48 is the only GM48 item in this menu: gm48_account_label() and gm48_account_pressed().",
         "Scores and achievements made while signed out are kept until you sign in.",
     ]);
 }

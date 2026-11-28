@@ -1,7 +1,7 @@
 /// @description G earns the achievement, X sends a failed one again, Esc goes back.
 var _catalog = global.gm48.catalog;
 if (achievement == "" && _catalog.loaded && array_length(_catalog.achievements) > 0) achievement = _catalog.achievements[0].name;
-if (gm48_wants_input()) exit; // a gm48 screen is open: it has the keys
+if (gm48_wants_input()) exit; // a GM48 screen is open: it has the keys
 if (keyboard_check_pressed(vk_escape)) {
     room_goto(rm_start);
     exit;

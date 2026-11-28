@@ -69,7 +69,7 @@ function gm48_test_ui() {
     var _ui = _client.ui;
 
     // The menu item.
-    gm48_check(_ui.account_label() == "Sign in to gm48", "account_label signed out");
+    gm48_check(_ui.account_label() == "Sign in to GM48", "account_label signed out");
     gm48_check(!_ui.wants_input(), "no panel, no input wanted");
 
     // A held award shows a long toast with the sign-in strip; only the first gets it.
@@ -182,7 +182,7 @@ function gm48_test_ui() {
 
     // Signing out from the menu item.
     _ui.account_pressed();
-    gm48_check(!_client.ready && _ui.account_label() == "Sign in to gm48", "account_pressed signs out when signed in");
+    gm48_check(!_client.ready && _ui.account_label() == "Sign in to GM48", "account_pressed signs out when signed in");
 
     // Esc on the sign-in panel cancels sign-in.
     _ui.account_pressed();
