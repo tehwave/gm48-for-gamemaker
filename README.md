@@ -13,15 +13,15 @@ Both are on the [releases page](https://github.com/tehwave/gm48-for-gamemaker/re
 
 ## Your First Achievement
 
-Your game needs its page on gm48.net, which is made when you submit your game to the gm(48). Add an achievement there first: open **Dashboard**, your game, then **GameMaker**, and add one on the **Achievements** tab.
+Your game's page on gm48.net is made when you submit your game to the jam. You can submit early, while the jam runs, and keep uploading new builds until submissions close. Add an achievement there first: open **Dashboard**, your game, then **GameMaker**, and add one on the **Achievements** tab.
 
-1. **Import the package.** In GameMaker, choose **Tools > Import Local Package**, pick `gm48.yymps` and import everything.
+1. **Import the package.** In GameMaker, choose **Tools > Import Local Package**, pick `gm48.yymps` and import everything. A `gm48` folder of scripts and objects appears in your Asset Browser.
 
-2. **Paste your game's setup block.** On your game's **GameMaker** page on gm48.net, press **Copy GML** under **Set up your game**. In GameMaker, create a script named `gm48_game`, delete what is in it, and paste. You do this once.
+2. **Paste your game's setup block.** On your game's **GameMaker** page on gm48.net, press **Copy GML** under **Set up your game**. In GameMaker's Asset Browser, right-click, choose **Create > Script**, name it `gm48_game`, select everything in it, delete it, and paste. Keep the `function gm48_game()` line as pasted. The block holds your game's Game ID and Client ID, the two values that tell gm48.net which game this is, so you never type them. You do this once.
 
    ![The Set up your game panel on gm48.net, with the setup block and its Copy GML button](docs/screenshots/20-setup-block.png)
 
-3. **Paste the achievement's line.** On the same page, press **Copy GML** on the achievement's row and paste the line where the player earns it:
+3. **Paste the achievement's line.** On the same page, press **Copy GML** on the achievement's row and paste the line into the event where your game decides the player earned it, for example inside an `if` in your player object's Step event, or in a Collision event:
 
    ```gml
    gm48_award("First Flight");
@@ -29,20 +29,24 @@ Your game needs its page on gm48.net, which is made when you submit your game to
 
    Run your game and earn it. It is safe to call every Step while the condition is true: it sends once.
 
+That's all the setup. The package adds its own screens to your game by itself: you place no object and change no room.
+
 ![An achievement pop-up in the top-right corner, with a strip under it: Sign in to gm48 to keep it, and an F1 Sign in button](docs/screenshots/05-toast-sign-in.png)
 
-Not signed in? The pop-up offers it, and the achievement is kept until they do.
+Not signed in? The pop-up offers sign-in. The achievement waits while the game runs and lands on their gm48.net profile when they sign in.
 
 Added another achievement on gm48.net? Copy its line. `gm48_game` stays as it is.
 
 ## Leaderboards
 
-Add a leaderboard on the **Leaderboards** tab of your game's GameMaker page. At game over, send the run's score and show the board, using the leaderboard's name as it is on gm48.net:
+Add a leaderboard on the **Leaderboards** tab of your game's GameMaker page. Its row has its own **Copy GML** button, which copies both of these lines with the leaderboard's name. In the event where a run ends (for example when your player's health reaches 0), send the score and show the board:
 
 ```gml
 gm48_submit_score("High Score", score);
 gm48_show_leaderboard("High Score");
 ```
+
+`score` is your own score variable: use whatever your game keeps its points in.
 
 Both are safe to call every Step: the same score on the same board within two seconds is sent once, and a board that is already open stays as it is.
 
@@ -56,7 +60,7 @@ Signed out, the board still shows, and the player's best score waits until they 
 
 ![A signed-out leaderboard with a bar: You scored 12400. Sign in to gm48 to put it on this board.](docs/screenshots/08-leaderboard-signed-out.png)
 
-The board's two prompts are **Play again** and **Menu**. To act on them, listen for the board closing, once, for example in your game-over object's Create event:
+The board's two prompts are **Play again** and **Menu**. This part is optional: without it, the board closes and your game carries on. To act on them, listen for the board closing, once, for example in your game-over object's Create event (`rm_menu` stands for your own menu room):
 
 ```gml
 closed = gm48_on(GM48_EVENT_CLOSED, function(_event) {
@@ -66,13 +70,13 @@ closed = gm48_on(GM48_EVENT_CLOSED, function(_event) {
 });
 ```
 
-In that object's Clean Up event, stop listening with `gm48_off(closed);`.
+In that object's Clean Up event (**Add Event > Clean Up**), stop listening with `gm48_off(closed);`.
 
-Scores can be numbers or times like `"01:23"`. A struct as a third argument is saved with the score: `gm48_submit_score("High Score", score, { level: 3 })`.
+Scores can be numbers or times like `"01:23"`. A struct (GML's `{ name: value }`) as a third argument is saved with the score: `gm48_submit_score("High Score", score, { level: 3 })`.
 
 ### Turning a Module On Later
 
-The setup block turns on achievements if your game has any, and leaderboards if it has any. To change that later, edit `modules` in `gm48_game`:
+A module is a feature you switch on in `gm48_game`: achievements, leaderboards or multiplayer. The setup block turns on achievements if your game has any, and leaderboards if it has any. To change that later, edit `modules` in `gm48_game`:
 
 ```gml
 modules: {
@@ -100,7 +104,7 @@ Choosing it opens the sign-in screen. The player presses Enter (or clicks **Open
 
 ![The sign-in screen over a game's menu, showing the address and a code to enter](docs/screenshots/02-sign-in-waiting.png)
 
-While one of the package's screens is open, it uses the keyboard, mouse and gamepad. Put this at the top of each Step event that reads input, so a key isn't used twice:
+While one of the package's screens is open, it uses the keyboard, mouse and gamepad. In objects that read keys or buttons while a gm48 screen can be open (for example your menu), put this at the top of the Step event, so a key isn't used twice:
 
 ```gml
 if (gm48_wants_input()) exit;
@@ -176,7 +180,7 @@ The script `gm48_config` holds the screens' options. Importing a newer package r
 - `ui.reduced_motion`: `true` replaces slides and pops with plain fades. Tie it to your game's own accessibility setting.
 - `ui.leaderboard_heading` renames the board ("Leaderboards" by default), and `ui.prompts` renames its two prompts.
 - `ui.sound`: your own sound assets for a pop-up appearing, a prompt chosen and a screen closing.
-- `ui.toast_corner`: `"top_right"` (the default), `"top_left"`, `"bottom_right"` or `"bottom_left"`.
+- `ui.toast_corner`: the corner the pop-ups appear in, `"top_right"` (the default), `"top_left"`, `"bottom_right"` or `"bottom_left"`.
 - `ui.sign_in_key`: the key on the pop-up's sign-in strip, F1 by default, or F2 in browser builds, where F1 opens the browser's help.
 - `ui.gui_maximised`: `true` if your game calls `display_set_gui_maximise()`, `false` if not. Left as `undefined`, the package guesses.
 
@@ -196,7 +200,7 @@ Set `ui.enabled` to `false` instead to turn the screens off altogether.
 
 ### Pausing
 
-The package never pauses your game. To pause while a screen is open, listen for `GM48_EVENT_OPENED` and `GM48_EVENT_CLOSED`. If you pause with `instance_deactivate_all()`, reactivate the package's object straight after it, so its screens can still be used and closed:
+The package never pauses your game. To pause while a screen is open, listen for `GM48_EVENT_OPENED` and `GM48_EVENT_CLOSED`. If you pause with `instance_deactivate_all()`, reactivate the package's object, `obj_gm48` (it creates itself on the first `gm48_` call), straight after it, so its screens can still be used and closed:
 
 ```gml
 instance_deactivate_all(true);
