@@ -5,6 +5,8 @@
 ///   gm48_submit_score("Fastest run", 42);     // a leaderboard, by its name
 ///   gm48_show_leaderboard("Fastest run");     // the package's leaderboard screen
 ///   if (gm48_wants_input()) exit;             // in your own input code, while a screen is open
+///   gm48_host({ max_players: 2 });            // an online match; gm48_join("K7PQ2M") joins it
+///   gm48_send({ dx: 1, dy: 0 });              // a struct to the others; it arrives as GM48_EVENT_MESSAGE
 ///
 /// A mistake never crashes the game: it is said once in the output log, in plain words, and the
 /// function returns false.
@@ -126,4 +128,146 @@ function gm48_on(_type, _fn) {
 /// @return {Bool} True when a listener was removed.
 function gm48_off(_handle) {
     return gm48_client().off(_handle);
+}
+
+/// The multiplayer module, or undefined after saying it is off.
+/// @param {String} _name The gm48_ function asking, for the sentence.
+function _gm48_multiplayer(_name) {
+    var _client = gm48_client();
+    if (!is_struct(_client.multiplayer)) {
+        _client._problem("module:multiplayer", _name + " needs multiplayer: set modules.multiplayer to true in gm48_game.");
+        return undefined;
+    }
+    return _client.multiplayer;
+}
+
+/// True when the player hosts the match they are in. Otherwise says why not.
+/// @param {Struct.GM48Multiplayer} _multiplayer
+/// @param {String} _name
+function _gm48_hosting(_multiplayer, _name) {
+    var _match = _multiplayer.match();
+    if (is_undefined(_match)) {
+        global.gm48._problem("multiplayer:no_match:" + _name, _name + " needs a match you host: open one with gm48_host first.");
+        return false;
+    }
+    if (!_match.host) {
+        global.gm48._problem("multiplayer:host_only:" + _name, _name + " is for the host only.");
+        return false;
+    }
+    return true;
+}
+
+/// Open an online match and take the host seat. Signed out, it opens sign-in first and carries
+/// on by itself once the player signs in. What happens next arrives as events.
+/// @param {Struct} [_options] { max_players (2 to 16, default 4), topology (GM48_TOPOLOGY_HOST or GM48_TOPOLOGY_MESH), public (default false: friends join by code), metadata (a struct) }
+/// @return {Bool} True when the match is on its way.
+function gm48_host(_options = {}) {
+    var _multiplayer = _gm48_multiplayer("gm48_host");
+    if (is_undefined(_multiplayer)) return false;
+    if (!is_struct(_options)) _options = {};
+    var _settings = {
+        topology: gm48_field(_options, "topology", GM48_TOPOLOGY_HOST),
+        max_players: gm48_field(_options, "max_players", 4),
+        visibility: gm48_field(_options, "public", false) == true ? "public" : "private",
+    };
+    var _metadata = gm48_field(_options, "metadata");
+    if (is_struct(_metadata)) _settings.metadata = _metadata;
+    return _multiplayer._when_signed_in("host", _settings);
+}
+
+/// Join a match by the six-character code its host shares, or by a match from
+/// GM48_EVENT_MATCHES. Signed out, it opens sign-in first and carries on by itself.
+/// @param {String|Struct} _code_or_match
+/// @return {Bool} True when joining is on its way.
+function gm48_join(_code_or_match) {
+    var _multiplayer = _gm48_multiplayer("gm48_join");
+    if (is_undefined(_multiplayer)) return false;
+    if (is_string(_code_or_match) && string_length(_code_or_match) == 6) {
+        return _multiplayer._when_signed_in("join_code", string_upper(_code_or_match));
+    }
+    var _id = is_struct(_code_or_match) ? gm48_field(_code_or_match, "id") : undefined;
+    if (!is_undefined(_id)) return _multiplayer._when_signed_in("join", string(_id));
+    global.gm48._problem("multiplayer:join_takes", "gm48_join takes the six-character code or a match from gm48_find_matches.");
+    return false;
+}
+
+/// Ask for the game's public matches. They arrive as GM48_EVENT_MATCHES.
+/// @return {Bool} True when the question is on its way.
+function gm48_find_matches() {
+    var _multiplayer = _gm48_multiplayer("gm48_find_matches");
+    if (is_undefined(_multiplayer)) return false;
+    if (!global.gm48.ready) {
+        global.gm48._problem("multiplayer:signed_out", "Sign the player in first (gm48_sign_in).");
+        return false;
+    }
+    return _multiplayer.find();
+}
+
+/// Leave the match. When the host leaves, the match ends for everyone.
+/// @return {Bool} True when there was a match (or one on its way) to leave.
+function gm48_leave() {
+    var _multiplayer = _gm48_multiplayer("gm48_leave");
+    if (is_undefined(_multiplayer)) return false;
+    if (!is_undefined(_multiplayer._after_sign_in)) {
+        _multiplayer._after_sign_in = undefined; // waiting for sign-in: forget the match
+        return true;
+    }
+    return _multiplayer.leave();
+}
+
+/// Host only: move the match from the lobby to playing and tell everyone.
+/// @return {Bool} True when starting is on its way.
+function gm48_start_match() {
+    var _multiplayer = _gm48_multiplayer("gm48_start_match");
+    if (is_undefined(_multiplayer) || !_gm48_hosting(_multiplayer, "gm48_start_match")) return false;
+    return _multiplayer.start();
+}
+
+/// Host only: remove a player from the match.
+/// @param {Real} _slot The player's slot.
+/// @return {Bool} True when the player is being removed.
+function gm48_kick(_slot) {
+    var _multiplayer = _gm48_multiplayer("gm48_kick");
+    if (is_undefined(_multiplayer) || !_gm48_hosting(_multiplayer, "gm48_kick")) return false;
+    return _multiplayer.kick(_slot);
+}
+
+/// Send a struct, array, string or number to the others. In a host match a player's goes to
+/// the host and the host's to everyone; in a mesh match everyone's goes to everyone.
+/// @param {Any} _data
+/// @param {Real} [_to] A player's slot, to send to one player only.
+/// @return {Bool} True when it was sent.
+function gm48_send(_data, _to = undefined) {
+    var _multiplayer = _gm48_multiplayer("gm48_send");
+    if (is_undefined(_multiplayer)) return false;
+    return _multiplayer.send(_data, _to);
+}
+
+/// The same as gm48_send for a buffer's first _size bytes, for experts.
+/// @param {Id.Buffer} _buffer
+/// @param {Real} _size
+/// @param {Real} [_to] A player's slot, to send to one player only.
+/// @return {Bool} True when it was sent.
+function gm48_send_bytes(_buffer, _size, _to = undefined) {
+    var _multiplayer = _gm48_multiplayer("gm48_send_bytes");
+    if (is_undefined(_multiplayer)) return false;
+    return _multiplayer.send_bytes(_buffer, _size, _to);
+}
+
+/// The match you're in.
+/// @return {Struct|Undefined} { id, code, state, topology, max_players, public, host, slot, players }, or undefined.
+function gm48_match() {
+    var _multiplayer = _gm48_multiplayer("gm48_match");
+    if (is_undefined(_multiplayer)) return undefined;
+    return _multiplayer.match();
+}
+
+/// Host only: store how the match ended on gm48.net.
+/// @param {Array<Struct>} _placements [{ user_id, placement, stats }]
+/// @param {Struct} [_metadata]
+/// @return {Bool} True when the results are on their way.
+function gm48_match_results(_placements, _metadata = undefined) {
+    var _multiplayer = _gm48_multiplayer("gm48_match_results");
+    if (is_undefined(_multiplayer) || !_gm48_hosting(_multiplayer, "gm48_match_results")) return false;
+    return _multiplayer.results(_placements, _metadata);
 }

@@ -45,6 +45,16 @@ function GM48Multiplayer(_core) constructor {
     _ending = undefined;    // { reason, message } for the relay's coming close
     _seen = {};             // slot => player, so a player who left can still be named
     _pending = [];          // events said on the next Step
+    _after_sign_in = undefined; // { action, argument }: host or join once the player signs in
+
+    // Sign-in closed before the player signed in: the match they asked for is dropped.
+    _client.on(GM48_EVENT_CLOSED, method(self, function(_event) {
+        if (_event.panel != "sign_in" || _client.ready || is_undefined(_after_sign_in)) return;
+        var _call_name = _after_sign_in.action;
+        _after_sign_in = undefined;
+        message = "Sign in to play online.";
+        _client._emit({ type: GM48_EVENT_FAILED, feature: "multiplayer", id: _call_name, reason: message });
+    }));
 
     /// The match you're in, or undefined.
     /// @return {Struct|Undefined} { id, code, state, topology, max_players, public, host, slot, players }
@@ -116,6 +126,13 @@ function GM48Multiplayer(_core) constructor {
             kind: "session_update", method: "PATCH", path: _path("/" + session.id), body: json_stringify({ status: "playing" }), content_type: "json",
             done: method({ owner: _owner }, function(_status, _data, _text) { owner._started(_status, _data); }),
         });
+    };
+
+    /// Host only: remove a player from the match.
+    /// @param {Real} _slot
+    static kick = function(_slot) {
+        if (role != "host" || relay.state != "welcomed" || _slot == relay.slot) return false;
+        return relay.kick(_slot);
     };
 
     /// Host only: change the session on gm48.net.
@@ -503,7 +520,40 @@ function GM48Multiplayer(_core) constructor {
         for (var _i = 0; _i < array_length(_events); ++_i) _relay_event(_events[_i]);
     };
 
-    static _on_signed_in = function() {};
+    /// Host or join now when signed in. Signed out, open sign-in and do it once the player
+    /// signs in; without the package's screens, say that sign-in comes first.
+    /// @param {String} _action "host", "join" or "join_code"
+    /// @param {Any} _argument What that call takes.
+    static _when_signed_in = function(_action, _argument) {
+        if (_client.ready) {
+            _after_sign_in = undefined;
+            return _run(_action, _argument);
+        }
+        if (!is_struct(_client.ui)) {
+            _client._problem("multiplayer:signed_out", "Sign the player in first (gm48_sign_in).");
+            return false;
+        }
+        var _waiting = !is_undefined(_after_sign_in) && _client.ui.panel == "sign_in";
+        _after_sign_in = { action: _action, argument: _argument };
+        if (!_waiting) _client.ui.open_sign_in(); // already open: safe every Step
+        return true;
+    };
+
+    static _run = function(_action, _argument) {
+        switch (_action) {
+            case "host": return host(_argument);
+            case "join": return join(_argument);
+            case "join_code": return join_code(_argument);
+        }
+        return false;
+    };
+
+    static _on_signed_in = function() {
+        if (is_undefined(_after_sign_in)) return;
+        var _next = _after_sign_in;
+        _after_sign_in = undefined;
+        _run(_next.action, _next.argument);
+    };
 
     static _on_signed_out = function() {
         var _was_in_room = _state == GM48_MATCH_LOBBY || _state == GM48_MATCH_PLAYING;
