@@ -1,9 +1,10 @@
 /// Drawing for the package's screens. obj_gm48 calls gm48_ui_draw(global.gm48.ui) in Draw
 /// GUI. Each function draws one screen and puts back every draw setting it changed.
 ///
-/// Want your own look? Set gm48_config().ui.enabled to false, copy this script and
-/// gm48_ui_theme into your game, rename them, and change what you like. GM48UI's state
-/// (panel, toasts, the leaderboard's board(id)) tells you what to draw.
+/// Want your own look? Set gm48_config().ui.draw to false, copy this script and
+/// gm48_ui_theme into your game, rename them, change what you like, and call your copy from a
+/// Draw GUI End event. GM48UI keeps its state (panel, toasts, the leaderboard's board(id)) and
+/// input, so you only draw.
 
 /// Draw every open panel and toast, in window pixels. Call it from a Draw GUI End event, so
 /// it draws over the game's own GUI.

@@ -1,7 +1,8 @@
 /// Achievements for global.gm48. Turn on modules.achievements in gm48_game.
 ///
-/// Call award("Name") (or the UUID) from gameplay when the condition is met; it is safe to call every Step
-/// while the condition stays true. Show earned(uuid) only after the server confirms it.
+/// Your game calls gm48_award("Name"), which calls award() here. Pass the name (or the UUID)
+/// when the player earns it; it is safe to call every Step while the condition stays true.
+/// earned(uuid) is true only after gm48.net confirms it.
 /// items lists every achievement from global.gm48.catalog: uuid, name, description, earned.
 /// Use the name as it is on your game's gm48.net page; case and spacing do not matter.
 ///

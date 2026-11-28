@@ -1,9 +1,9 @@
-/// @description The menu. The account item reads its text from global.gm48.ui.account_label().
+/// @description The menu. The account item reads its text from gm48_account_label().
 global.example_help_open = help;
 example_screen("Example");
 var _x = 96, _y = 200;
 for (var _i = 0; _i < array_length(items); ++_i) {
-    var _label = items[_i] == "account" ? global.gm48.ui.account_label() : items[_i];
+    var _label = items[_i] == "account" ? gm48_account_label() : items[_i];
     var _chosen = _i == selected;
     example_font("title");
     draw_set_halign(fa_left);
@@ -18,7 +18,7 @@ example_prompts([["Up/Down", "Choose"], ["Enter", "Select"], ["H", "Help"]]);
 if (help) {
     example_help([
         "Paste your game's setup block from gm48.net into gm48_game.",
-        "Sign in to gm48 is the only gm48 item in this menu: account_label() and account_pressed().",
+        "Sign in to gm48 is the only gm48 item in this menu: gm48_account_label() and gm48_account_pressed().",
         "Scores and achievements made while signed out are kept until you sign in.",
     ]);
 }

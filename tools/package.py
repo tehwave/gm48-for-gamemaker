@@ -47,11 +47,27 @@ def version():
     return match.group(1)
 
 
+# Each field of the clean placeholder, matched on its own line so a comment can't stand in for it.
+CLEAN_GAME_FIELDS = {
+    'game_id': r'0',
+    'client_id': r'""',
+    'base_url': r'"https://gm48\.net"',
+}
+
+
+def is_clean_game(text):
+    """True when every field line of gm48_game holds the placeholder value, and each appears once."""
+    for field, value in CLEAN_GAME_FIELDS.items():
+        lines = re.findall(rf'^[ \t]*{field}[ \t]*:(.*)$', text, re.M)
+        if len(lines) != 1 or not re.fullmatch(rf'[ \t]*{value}[ \t]*,?[ \t]*(//.*)?', lines[0]):
+            return False
+    return True
+
+
 def check_clean_config():
     """gm48_game is the team's own script and never ships; its committed form is the placeholder."""
     game = (ROOT / 'scripts/gm48_game/gm48_game.gml').read_text()
-    if (not re.search(r'\bgame_id:\s*0\s*,', game) or not re.search(r'\bclient_id:\s*""', game)
-            or not re.search(r'\bbase_url:\s*"https://gm48\.net"', game)):
+    if not is_clean_game(game):
         raise SystemExit('Refusing to package: gm48_game has a Game ID, Client ID or address filled in.')
     return (ROOT / 'scripts/gm48_config/gm48_config.gml').read_text()
 
@@ -141,7 +157,7 @@ def check_archives(config, package_version):
         untracked = [e for e in entries if e not in tracked and e != PROJECT_NAME]
         assert not untracked, f'The example holds files git does not track: {untracked[:5]}'
         assert archive.read('scripts/gm48_config/gm48_config.gml').decode() == config, 'The example gm48_config is not clean'
-        assert b'game_id: 0,' in archive.read('scripts/gm48_game/gm48_game.gml'), 'The example gm48_game is not the clean placeholder'
+        assert is_clean_game(archive.read('scripts/gm48_game/gm48_game.gml').decode()), 'The example gm48_game is not the clean placeholder'
         print(f'PASS {EXAMPLE.name}: {len(entries)} entries, every example room, font licence, no tests')
 
 

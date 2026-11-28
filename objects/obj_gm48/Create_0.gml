@@ -1,4 +1,4 @@
-/// @description Creates global.gm48 once. Put obj_gm48 first in your first room.
+/// @description Creates global.gm48 once. The first gm48_ call creates obj_gm48 for you.
 // The object is persistent, so the same instance survives room changes. A second copy
 // (placed in another room by accident) removes itself instead of signing the player out.
 owns_client = false;

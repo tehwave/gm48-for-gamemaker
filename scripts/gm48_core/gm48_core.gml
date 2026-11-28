@@ -1,8 +1,10 @@
 /// gm48.net for GameMaker: the client that obj_gm48 creates as global.gm48.
 ///
-/// START HERE: paste your setup block into a script named gm48_game, put obj_gm48 first in your first room, then use
-/// global.gm48 from your own objects. Every call returns at once; replies arrive in
-/// obj_gm48's Async events, so your game keeps running while gm48.net answers.
+/// START HERE: paste your setup block into a script named gm48_game, then call the gm48_
+/// functions (gm48_award, gm48_submit_score, gm48_show_leaderboard; see gm48_api). The first
+/// call creates obj_gm48 and this client for you. global.gm48 is for experts.
+/// Every call returns at once; replies arrive in obj_gm48's Async events, so your game keeps
+/// running while gm48.net answers.
 ///
 /// Sign-in uses a short code the player approves on gm48.net (the OAuth device grant).
 /// It works the same in desktop and browser builds, and your build carries no secrets.

@@ -4,28 +4,41 @@ What has actually been run, and where. GameMaker LTS 2026 (IDE 2026.0.0.16, runt
 
 ## Unit checks
 
-`tools/test.sh` builds a copy of the project with `rm_tests` first and runs every suite headless. It passes only on a `GM48TESTS PASS` line.
+`tools/test.sh` builds a copy of the project with `rm_tests` first and runs every suite headless. It passes only on a `GM48TESTS PASS` line. Latest run (2026-11-28): `GM48TESTS PASS 576`.
 
 | Suite | Covers |
 | --- | --- |
+| `gm48_test_smoke` | the test runner itself |
 | `gm48_test_util` | URL and form encoding, JSON, UUIDs, Unix time |
 | `gm48_test_core` | device sign-in (pending, slow_down, expiry, denial), tokens, refresh and replay, sign-out, stored sessions, HTTP status handling, storage rules |
 | `gm48_test_leaderboards` | paged loads without sign-in, page me and the pinned row, submit, kept better scores, refusals with the server's message |
-| `gm48_test_achievements` | items from the catalog, awards, 409, failures held for retry, 429 cooldown |
+| `gm48_test_leaderboards_every_step` | the same score every Step is sent once; a new run after two seconds is sent again |
+| `gm48_test_achievements` | items from the catalog, awards, an award before the catalog loads, unknown achievements said with the real names, 409, failures held for retry, 429 cooldown |
 | `gm48_test_catalog` | the public catalog at start, failures, surviving sign-out and session changes |
-| `gm48_test_held` | awards and best scores kept while signed out, sent once after sign-in, 409 dropped quietly |
+| `gm48_test_held` | awards and best scores kept while signed out, sent once after sign-in, 409 dropped quietly, awards by name before the catalog loads |
 | `gm48_test_ui` | the menu label, toasts (timing, queue, the sign-in strip once), sign-in and leaderboard panels, input and mouse, sounds, reduced motion, layout at several GUI sizes and corners |
 | `gm48_test_ui_draw` | icon fallbacks, ordinals, key and button labels, addresses and codes |
+| `gm48_test_ui_every_step` | showing the open board every Step does nothing |
 | `gm48_test_ui_review` | the closing key stays with the package; sign-in from the board returns to it |
+| `gm48_test_ui_open_page` | opening the sign-in page from the panel |
+| `gm48_test_ui_notice` | setup problems on screen in runs from the IDE, never in built games |
 | `gm48_test_polish` | the heading setting, sign-out clearing loading, public requests after a cancelled sign-in, held awards across retries, restoring sign-ins, reduced-motion best scores, large icons, the leaderboard's safe margin, odd score text, font scales |
 | `gm48_test_relay_protocol` | frame encoding and decoding against byte fixtures from the relay's protocol |
 | `gm48_test_relay` | connect, HELLO, WELCOME, messages, joins and leaves, send rules, keepalive, timeouts |
+| `gm48_test_multiplayer` | sessions on gm48.net, then the relay |
+| `gm48_test_multiplayer_match` | match events, match state and struct messages through a real relay object |
+| `gm48_test_settings` | the team's `gm48_game` merged with the screens' `gm48_config`, and a project without `gm48_game` |
+| `gm48_test_events` | `gm48_on` and `gm48_off`, and the events the package emits |
+| `gm48_test_problems` | each setup problem said once, in plain words |
+| `gm48_test_api` | the `gm48_` functions, creating the client, and modules that are off |
+| `gm48_test_api_multiplayer` | the `gm48_` multiplayer functions |
+| `gm48_test_api_multiplayer_safe` | the multiplayer calls repeated every Step, as a jam game calls them |
 
 ## Screens
 
 The screens draw in the window's real pixels through a scaled world matrix, whatever GUI size the game set, and the game's own GUI settings are never changed. A test project (see `reports/` in a local checkout) measured this first: at GUIs of 320x180, 480x270 and 1920x1080 and with a maximised GUI, text drawn this way was pixel-identical to a native GUI.
 
-`tools/shots.sh` captured eighteen screens in faked states on macOS (`GM48SHOTS PASS 18`), saved from the window's back buffer: the eight package states at 1280x720, the three multiplayer screens, and seven sizes:
+`tools/shots.sh` captured nineteen screens in faked states on macOS (`GM48SHOTS PASS 19`, 2026-11-28), saved from the window's back buffer: the eight package states at 1280x720, the setup notice for runs from the IDE, the three multiplayer screens, and seven sizes:
 
 - a 480x270 game GUI on a 1280x720 window (leaderboard, sign-in, pop-up);
 - a 320x180 GUI on a 1920x1080 window;
@@ -37,7 +50,7 @@ Each is sharp, inside the safe margin, and free of overlap. The same screenshot 
 
 `tools/relay-test.sh <gm48-game-relay checkout>` starts the relay locally, mints two tickets, and runs `rm_relay_test`: a host and a peer connect from one runner, and the peer's byte reaches the host.
 
-- Result on macOS: `GM48RELAY PASS host 0 heard peer 1`.
+- Result on macOS: `GM48RELAY PASS host 0 heard peer 1` (latest run 2026-11-28).
 - GameMaker's Async Networking event reports a relay disconnect without the WebSocket close code, as Dry Fire found too. The client reports code 0 with "The connection to the match was lost."
 - `network_destroy()` sends no WebSocket close frame, so the relay sees code 1006 when a game closes its socket. Multiplayer leaves the session through gm48.net before closing.
 
@@ -48,7 +61,7 @@ Each is sharp, inside the safe margin, and free of overlap. The same screenshot 
 
 ## Packages
 
-`python3 tools/package.py <ProjectTool>` built `dist/gm48.yymps` (43 entries, including the screens' Montserrat fonts, font licence and gm48 logo) and `dist/gm48-for-gamemaker-example.yyz` (81 entries). Its checks passed: every package resource and included file is present, no example or test files are in the package, `gm48_config` is clean, and `PACKAGEVERSION` matches `GM48_VERSION`. A filled-in Game ID was refused.
+`python3 tools/package.py <ProjectTool>` built `dist/gm48.yymps` (49 entries, including the screens' fonts, font licence and gm48 logo) and `dist/gm48-for-gamemaker-example.yyz` (98 entries) on 2026-11-28. Its checks passed: every package resource and included file is present, no example, test or `gm48_game` files are in the package, the example's `gm48_game` is the clean placeholder, and `PACKAGEVERSION` matches `GM48_VERSION`. A filled-in `gm48_game` was refused.
 
 - A fresh LTS 2026 project with the package's files merged in compiled with `gm-cli compile` for `mac` and for `operagx` (the GX.games browser runtime).
 - The example `.yyz` unpacked and compiled for `mac`.
@@ -56,9 +69,9 @@ Each is sharp, inside the safe margin, and free of overlap. The same screenshot 
 
 ## Live check against a local gm48.net
 
-`tools/live-test.sh <gm48.net checkout> <relay checkout> <records.json>` runs `rm_live_test` against a local gm48.net (this branch, served as `http://gm48-plugin.test`) and a local relay. The catalog loads without a sign-in, and an award and a score are made while signed out. Then two clients sign in with the device flow (the script approves each code in the local database for a test user), the held award and score land, and they submit scores, open the board on the player's page, award an achievement, host and join a match, and restore a saved sign-in.
+`tools/live-test.sh <gm48.net checkout> <relay checkout> <records.json>` runs `rm_live_test` against a local gm48.net (served as `https://gm48.test`; the package refuses an address without https) and a local relay. The catalog loads without a sign-in, and an award and a score are made while signed out. Then two clients sign in with the device flow (the script approves each code in the local database for a test user), the held award and score land, and they submit scores, open the board on the player's page, award an achievement, host and join a match, and restore a saved sign-in.
 
-Desktop (macOS, VM), `GM48LIVE PASS 12 checks`, and the GX.games browser runtime (`gm-cli package --target operagx`, served from `http://localhost:8766` in Chromium), `GM48LIVE PASS 12 checks`, whose last check is that the browser build keeps no saved sign-in:
+Desktop (macOS, VM), `GM48LIVE PASS 12 checks` (latest run 2026-11-28, with fresh records), and earlier the GX.games browser runtime (`gm-cli package --target operagx`, served from `http://localhost:8766` in Chromium), `GM48LIVE PASS 12 checks`, whose last check is that the browser build keeps no saved sign-in:
 
 - The catalog loads without a token, and an award and a score made signed out are held.
 - Device sign-in for two players, and the host's profile loads.

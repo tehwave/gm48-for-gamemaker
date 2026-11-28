@@ -5,8 +5,8 @@
 ///   page, pages, total; rank (the signed-in player's place, or undefined); you (their row,
 ///   even when it is on another page, or undefined); loading, sending, failed, and note (a
 ///   sentence to show the player, or "").
-/// Pages load without a sign-in. The leaderboard ID is on your game's dashboard on gm48.net.
-/// global.gm48.ui.show_leaderboard("Name") draws all of this for you.
+/// Pages load without a sign-in. Your game calls gm48_submit_score("Name", value), and
+/// gm48_show_leaderboard("Name") draws all of this for you.
 ///
 /// @param {Struct.GM48} _core
 function GM48Leaderboards(_core) constructor {

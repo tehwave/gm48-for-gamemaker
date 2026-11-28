@@ -1,2 +1,2 @@
 /// @description Stop listening for the board closing.
-if (listener >= 0) global.gm48.off(listener);
+if (listener >= 0) gm48_off(listener);

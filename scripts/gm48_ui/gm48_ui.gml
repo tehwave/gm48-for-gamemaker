@@ -1,15 +1,18 @@
 /// The package's own screens: the sign-in panel, achievement toasts and the leaderboard.
-/// global.gm48.ui exists when gm48_settings().ui.enabled is true (the default). obj_gm48
-/// steps it and draws it in Draw GUI, so you only call:
+/// global.gm48.ui exists when gm48_config().ui.enabled is true (the default). obj_gm48
+/// steps it and draws it, so you only call the gm48_ functions:
 ///
-///   label = global.gm48.ui.account_label();   // your menu item's text
-///   global.gm48.ui.account_pressed();         // when that item is chosen
-///   global.gm48.ui.show_leaderboard(3);       // at game over
-///   if (global.gm48.ui.wants_input()) exit;   // in your own input code
+///   gm48_show_leaderboard("High Score");   // at game over
+///   label = gm48_account_label();          // your menu item's text
+///   gm48_account_pressed();                // when that item is chosen
+///   if (gm48_wants_input()) exit;          // in your own input code
 ///
-/// Hear panels with global.gm48.on(GM48_EVENT_OPENED, fn) and on(GM48_EVENT_CLOSED, fn):
+/// Hear panels with gm48_on(GM48_EVENT_OPENED, fn) and gm48_on(GM48_EVENT_CLOSED, fn):
 /// { panel: "sign_in" or "leaderboard" } and { panel, choice: "back", "signed_in", "play_again" or "menu" }.
-/// To draw your own screens instead, set ui.enabled to false and copy gm48_ui_draw.
+/// To draw the screens yourself, set ui.draw to false in gm48_config: the toasts, panels and
+/// input keep working, and you draw from this struct (copy gm48_ui_draw to start). Add your
+/// clickable areas with hit(), in the window pixels pointer() uses. ui.enabled false turns the
+/// screens off altogether.
 ///
 /// @param {Struct.GM48} _core
 function GM48UI(_core) constructor {
