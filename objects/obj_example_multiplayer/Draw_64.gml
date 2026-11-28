@@ -1,20 +1,14 @@
 /// @description The multiplayer screen.
 example_screen("Multiplayer");
 global.example_help_open = false;
-var _multiplayer = example_module("multiplayer");
-if (!is_struct(_multiplayer)) {
-    example_message(example_panel(240, 150, 800, 440), "Multiplayer is off", "Turn on modules.multiplayer in gm48_config, then sign in again.");
-    example_prompts([["Esc", "Back"]]);
-    exit;
-}
-var _relay = _multiplayer.relay;
-if (!global.gm48.ready) {
-    example_message(example_panel(240, 150, 800, 440), "Sign in first", "Go back and sign in with your gm48.net account.");
+if (!is_struct(example_module("multiplayer"))) {
+    example_message(example_panel(240, 150, 800, 440), "Multiplayer is off", "Turn on multiplayer in gm48_game, then sign in again.");
     example_prompts([["Esc", "Back"]]);
     exit;
 }
 
-if (_relay.state == "welcomed") {
+var _match = gm48_match();
+if (!is_undefined(_match) && _match.state != GM48_MATCH_JOINING) {
     // The arena, one square per player, with the join code to share.
     example_panel(140, 170, 1000, 410);
     var _slots = variable_struct_get_names(players);
@@ -24,20 +18,20 @@ if (_relay.state == "welcomed") {
         var _slot = real(_slots[_i]);
         var _player = players[$ _slots[_i]];
         var _name = "Player " + string(_slot + 1);
-        for (var _p = 0; _p < array_length(_relay.peers); ++_p) {
-            if (_relay.peers[_p].slot == _slot) _name = _relay.peers[_p].name;
+        for (var _p = 0; _p < array_length(_match.players); ++_p) {
+            if (_match.players[_p].slot == _slot && _match.players[_p].name != "") _name = _match.players[_p].name;
         }
-        draw_set_colour(_slot == _relay.slot ? EXAMPLE_COLOUR_ACCENT : EXAMPLE_COLOUR_TEXT);
+        draw_set_colour(_slot == _match.slot ? EXAMPLE_COLOUR_ACCENT : EXAMPLE_COLOUR_TEXT);
         draw_rectangle(_player.x - 16, _player.y - 16, _player.x + 16, _player.y + 16, false);
         draw_text(_player.x, _player.y + 24, _name);
     }
     draw_set_halign(fa_left);
-    if (is_struct(_multiplayer.session)) {
+    if (_match.code != "") {
         example_font("label");
         draw_set_colour(EXAMPLE_COLOUR_DIM);
         draw_text(900, 72, "Join code  ");
         draw_set_colour(EXAMPLE_COLOUR_ACCENT);
-        draw_text(900 + string_width("Join code  "), 72, _multiplayer.session.join_code);
+        draw_text(900 + string_width("Join code  "), 72, _match.code);
     }
     example_prompts([["Arrows", "Move"], ["L", "Leave"]]);
     exit;
@@ -54,10 +48,10 @@ if (typing) {
     example_prompts([["Enter", "Join"], ["Esc", "Cancel"]]);
     exit;
 }
-if (_multiplayer.busy || _relay.state == "connecting" || _relay.state == "open") {
+if (!is_undefined(_match)) {
     example_message(_inner, "Connecting", "Getting you a seat.");
+    example_prompts([["Esc", "Cancel"]]);
     exit;
 }
-var _problem = notice != "" ? notice : _multiplayer.message;
-example_message(_inner, "Play online", _problem != "" ? _problem : "Host a match, or join one with the code its host shares.");
+example_message(_inner, "Play online", notice != "" ? notice : "Host a match, or join one with the code its host shares.");
 example_prompts([["H", "Host"], ["J", "Join with a code"], ["Esc", "Back"]]);

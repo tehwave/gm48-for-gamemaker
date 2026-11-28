@@ -62,10 +62,14 @@ Temporary Items
 # GMRT build directory
 Build
 
-# gm48 for GameMaker
+# gm48.net for GameMaker
 output/
 dist/
 .gmcache/
 datafiles/gm48_relay_test.json
 gm48_auth*.ini
 __pycache__/
+
+# Research notes and reports, kept local
+research_notes/
+reports/

@@ -15,11 +15,12 @@ function gm48_test_send(_url, _method, _headers, _body) {
 /// A client wired to the fake transport and a fake clock. Never touches the network or disk.
 /// @param {Struct} [_modules]
 function gm48_test_client(_modules = undefined) {
-    var _config = gm48_config();
+    var _config = gm48_settings();
     _config.base_url = "https://gm48.test";
     _config.game_id = 12;
     _config.client_id = "client-123";
-    if (!is_undefined(_modules)) _config.modules = _modules;
+    // Start from the shipped defaults, so a gm48_config filled in for local testing can't change the checks.
+    _config.modules = is_undefined(_modules) ? { leaderboards: false, achievements: false, multiplayer: false } : _modules;
     global.gm48_sent = [];
     global.gm48_fake_time = 0;
     var _client = new GM48(_config);
@@ -48,13 +49,13 @@ function gm48_test_reply_after_poll(_client, _wait, _body) {
 /// Sign a test client in all the way, as if the player approved the code.
 function gm48_test_sign_in(_client) {
     _client.sign_in();
-    gm48_test_reply(_client, 200, { device_code: "dev-1", user_code: "BCDFGHJK", verification_uri: "https://gm48.test/oauth/device", verification_uri_complete: "https://gm48.test/oauth/device?user_code=BCDFGHJK", expires_in: 600, interval: 5 });
+    gm48_test_reply(_client, 200, { device_code: "dev-1", user_code: "BCDFGHJK", verification_uri: "https://gm48.test/device", verification_uri_complete: "https://gm48.test/device?user_code=BCDFGHJK", expires_in: 600, interval: 5 });
     gm48_test_reply_after_poll(_client, 5000, { token_type: "Bearer", access_token: "access-1", refresh_token: "refresh-1", expires_in: 3600 });
     gm48_test_reply(_client, 200, { data: { id: 7, name: "Ada", avatar_asset: "https://x/a.png" } });
 }
 
 function gm48_test_code_reply() {
-    return { device_code: "dev-1", user_code: "BCDFGHJK", verification_uri: "https://gm48.test/oauth/device", verification_uri_complete: "https://gm48.test/oauth/device?user_code=BCDFGHJK", expires_in: 600, interval: 5 };
+    return { device_code: "dev-1", user_code: "BCDFGHJK", verification_uri: "https://gm48.test/device", verification_uri_complete: "https://gm48.test/device?user_code=BCDFGHJK", expires_in: 600, interval: 5 };
 }
 
 function gm48_test_core() {
@@ -81,7 +82,7 @@ function gm48_test_core() {
     // Waiting for approval.
     gm48_test_reply(_client, 200, gm48_test_code_reply());
     gm48_check(_client.phase == "waiting", "a code moves to waiting");
-    gm48_check(_client.code.user_code == "BCDFGHJK" && _client.code.verification_uri == "https://gm48.test/oauth/device", "the code is kept to show");
+    gm48_check(_client.code.user_code == "BCDFGHJK" && _client.code.verification_uri == "https://gm48.test/device", "the code is kept to show");
     var _before = array_length(global.gm48_sent);
     global.gm48_fake_time += 4000;
     _client.step();
@@ -206,7 +207,7 @@ function gm48_test_core() {
     _client = gm48_test_client();
     _client.sign_in();
     gm48_test_reply(_client, 401, "");
-    gm48_check(_client.last_error == "This build is not set up for gm48.net sign-in. Check the client ID in gm48_config.", "a bodiless 401 on the code request means the client ID is wrong");
+    gm48_check(_client.last_error == "This build is not set up for gm48.net sign-in. Check the client ID in gm48_game.", "a bodiless 401 on the code request means the client ID is wrong");
     _client.dispose();
 
     _client = gm48_test_client();
@@ -268,7 +269,7 @@ function gm48_test_core() {
     _client = gm48_test_client();
     _client.sign_in();
     gm48_test_reply(_client, 401, { error: "invalid_client", error_description: "Client authentication failed" });
-    gm48_check(_client.phase == "signed_out" && _client.last_error == "This build is not set up for gm48.net sign-in. Check the client ID in gm48_config.", "invalid_client explains the setup problem");
+    gm48_check(_client.phase == "signed_out" && _client.last_error == "This build is not set up for gm48.net sign-in. Check the client ID in gm48_game.", "invalid_client explains the setup problem");
     _client.dispose();
 
     _client = gm48_test_client();

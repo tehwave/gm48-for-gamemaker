@@ -20,9 +20,9 @@
   "Folders": [
     {
       "$GMFolder": "",
-      "%Name": "Tests",
-      "folderPath": "folders/Tests.yy",
-      "name": "Tests",
+      "%Name": "Example",
+      "folderPath": "folders/Example.yy",
+      "name": "Example",
       "resourceType": "GMFolder",
       "resourceVersion": "2.0"
     },
@@ -36,15 +36,33 @@
     },
     {
       "$GMFolder": "",
-      "%Name": "Example",
-      "folderPath": "folders/Example.yy",
-      "name": "Example",
+      "%Name": "Tests",
+      "folderPath": "folders/Tests.yy",
+      "name": "Tests",
       "resourceType": "GMFolder",
       "resourceVersion": "2.0"
     }
   ],
   "ForcedPrefabProjectReferences": [],
   "IncludedFiles": [
+    {
+      "$GMIncludedFile": "",
+      "%Name": "gm48-icon-256x256.png",
+      "CopyToMask": -1,
+      "filePath": "datafiles",
+      "name": "gm48-icon-256x256.png",
+      "resourceType": "GMIncludedFile",
+      "resourceVersion": "2.0"
+    },
+    {
+      "$GMIncludedFile": "",
+      "%Name": "gm48-logo-navbar.png",
+      "CopyToMask": -1,
+      "filePath": "datafiles",
+      "name": "gm48-logo-navbar.png",
+      "resourceType": "GMIncludedFile",
+      "resourceVersion": "2.0"
+    },
     {
       "$GMIncludedFile": "",
       "%Name": "Montserrat-Regular.ttf",
@@ -75,9 +93,23 @@
   ],
   "isEcma": false,
   "LibraryEmitters": [],
-  "MetaData": {},
+  "MetaData": {
+    "IDEVersion": "2026.0.0.16"
+  },
   "name": "gm48-for-gamemaker",
   "resources": [
+    {
+      "id": {
+        "name": "fnt_gm48",
+        "path": "fonts/fnt_gm48/fnt_gm48.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "fnt_gm48_body",
+        "path": "fonts/fnt_gm48_body/fnt_gm48_body.yy"
+      }
+    },
     {
       "id": {
         "name": "obj_example_achievements",
@@ -182,12 +214,6 @@
     },
     {
       "id": {
-        "name": "example_config",
-        "path": "scripts/example_config/example_config.yy"
-      }
-    },
-    {
-      "id": {
         "name": "example_ui",
         "path": "scripts/example_ui/example_ui.yy"
       }
@@ -200,6 +226,12 @@
     },
     {
       "id": {
+        "name": "gm48_api",
+        "path": "scripts/gm48_api/gm48_api.yy"
+      }
+    },
+    {
+      "id": {
         "name": "gm48_config",
         "path": "scripts/gm48_config/gm48_config.yy"
       }
@@ -208,6 +240,12 @@
       "id": {
         "name": "gm48_core",
         "path": "scripts/gm48_core/gm48_core.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_game",
+        "path": "scripts/gm48_game/gm48_game.yy"
       }
     },
     {
@@ -248,8 +286,8 @@
     },
     {
       "id": {
-        "name": "gm48_sign_in_panel",
-        "path": "scripts/gm48_sign_in_panel/gm48_sign_in_panel.yy"
+        "name": "gm48_settings",
+        "path": "scripts/gm48_settings/gm48_settings.yy"
       }
     },
     {
@@ -260,8 +298,32 @@
     },
     {
       "id": {
+        "name": "gm48_test_api",
+        "path": "scripts/gm48_test_api/gm48_test_api.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_test_catalog",
+        "path": "scripts/gm48_test_catalog/gm48_test_catalog.yy"
+      }
+    },
+    {
+      "id": {
         "name": "gm48_test_core",
         "path": "scripts/gm48_test_core/gm48_test_core.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_test_events",
+        "path": "scripts/gm48_test_events/gm48_test_events.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_test_held",
+        "path": "scripts/gm48_test_held/gm48_test_held.yy"
       }
     },
     {
@@ -278,6 +340,18 @@
     },
     {
       "id": {
+        "name": "gm48_test_polish",
+        "path": "scripts/gm48_test_polish/gm48_test_polish.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_test_problems",
+        "path": "scripts/gm48_test_problems/gm48_test_problems.yy"
+      }
+    },
+    {
+      "id": {
         "name": "gm48_test_relay",
         "path": "scripts/gm48_test_relay/gm48_test_relay.yy"
       }
@@ -290,14 +364,56 @@
     },
     {
       "id": {
+        "name": "gm48_test_review",
+        "path": "scripts/gm48_test_review/gm48_test_review.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_test_settings",
+        "path": "scripts/gm48_test_settings/gm48_test_settings.yy"
+      }
+    },
+    {
+      "id": {
         "name": "gm48_test_support",
         "path": "scripts/gm48_test_support/gm48_test_support.yy"
       }
     },
     {
       "id": {
+        "name": "gm48_test_ui",
+        "path": "scripts/gm48_test_ui/gm48_test_ui.yy"
+      }
+    },
+    {
+      "id": {
         "name": "gm48_test_util",
         "path": "scripts/gm48_test_util/gm48_test_util.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_ui",
+        "path": "scripts/gm48_ui/gm48_ui.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_ui_draw",
+        "path": "scripts/gm48_ui_draw/gm48_ui_draw.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_ui_layout",
+        "path": "scripts/gm48_ui_layout/gm48_ui_layout.yy"
+      }
+    },
+    {
+      "id": {
+        "name": "gm48_ui_theme",
+        "path": "scripts/gm48_ui_theme/gm48_ui_theme.yy"
       }
     },
     {

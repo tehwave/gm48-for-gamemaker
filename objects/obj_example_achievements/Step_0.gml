@@ -1,10 +1,14 @@
-/// @description G awards, X retries a failure, Esc goes back.
+/// @description G earns the achievement, X sends a failed one again, Esc goes back.
+var _catalog = global.gm48.catalog;
+if (achievement == "" && _catalog.loaded && array_length(_catalog.achievements) > 0) achievement = _catalog.achievements[0].name;
+if (gm48_wants_input()) exit; // a gm48 screen is open: it has the keys
 if (keyboard_check_pressed(vk_escape)) {
     room_goto(rm_start);
     exit;
 }
-var _achievements = example_module("achievements");
-if (!is_struct(_achievements)) exit;
-// In your game, call award() when the player does the thing; it is safe every Step.
-if (keyboard_check_pressed(ord("G")) && achievement_uuid != "") _achievements.award(achievement_uuid);
-if (keyboard_check_pressed(ord("X"))) _achievements.retry();
+if (!is_struct(example_module("achievements"))) exit;
+// In your game, call gm48_award where the player earns it. It is safe every Step: it sends once.
+// The pop-up shows by itself. Signed out, it offers sign-in and the achievement is kept until then.
+if (keyboard_check_pressed(ord("G")) && achievement != "") gm48_award(achievement);
+// For experts: send again what gm48.net couldn't take, from a Retry button.
+if (keyboard_check_pressed(ord("X"))) global.gm48.achievements.retry();

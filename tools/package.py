@@ -3,7 +3,7 @@
 
 Usage: python3 tools/package.py /path/to/ProjectTool
 
-Refuses to package a gm48_config with a Game ID or Client ID filled in, and checks both
+Refuses to package while gm48_game holds a Game ID, Client ID or address of your own, and checks both
 archives before it reports success.
 """
 import json
@@ -23,11 +23,16 @@ PACKAGE = DIST / 'gm48.yymps'
 EXAMPLE = DIST / 'gm48-for-gamemaker-example.yyz'
 
 PACKAGE_RESOURCES = {
-    'obj_gm48', 'gm48_config', 'gm48_core', 'gm48_util', 'gm48_sign_in_panel', 'gm48_leaderboards',
+    'obj_gm48', 'gm48_config', 'gm48_settings', 'gm48_api', 'gm48_core', 'gm48_util', 'gm48_leaderboards',
     'gm48_achievements', 'gm48_relay_protocol', 'gm48_relay', 'gm48_multiplayer',
+    'gm48_ui', 'gm48_ui_layout', 'gm48_ui_theme', 'gm48_ui_draw', 'fnt_gm48', 'fnt_gm48_body',
 }
-PACKAGE_FILES = {'gm48-README.txt', 'GM48-LICENSE.txt'}
-NOT_IN_PACKAGE = ('rm_', 'obj_example', 'obj_test_runner', 'obj_relay_test', 'gm48_test_', 'example_', '.ttf')
+# The screens' fonts and pictures travel with the package as included files.
+# The fonts are SDF font assets made from Montserrat (tools/make_sdf_font.py), so only the
+# licence travels as a file.
+SCREEN_FILES = ('OFL-Montserrat.txt', 'gm48-logo-navbar.png', 'gm48-icon-256x256.png')
+PACKAGE_FILES = {'gm48-README.txt', 'GM48-LICENSE.txt', *SCREEN_FILES}
+NOT_IN_PACKAGE = ('gm48_game', 'rm_', 'obj_example', 'obj_test_runner', 'obj_relay_test', 'gm48_test_', 'example_', '.ttf')
 EXAMPLE_ROOMS = {'rm_start', 'rm_leaderboard', 'rm_achievements', 'rm_multiplayer'}
 
 
@@ -42,14 +47,29 @@ def version():
     return match.group(1)
 
 
+# Each field of the clean placeholder, matched on its own line so a comment can't stand in for it.
+CLEAN_GAME_FIELDS = {
+    'game_id': r'0',
+    'client_id': r'""',
+    'base_url': r'"https://gm48\.net"',
+}
+
+
+def is_clean_game(text):
+    """True when every field line of gm48_game holds the placeholder value, and each appears once."""
+    for field, value in CLEAN_GAME_FIELDS.items():
+        lines = re.findall(rf'^[ \t]*{field}[ \t]*:(.*)$', text, re.M)
+        if len(lines) != 1 or not re.fullmatch(rf'[ \t]*{value}[ \t]*,?[ \t]*(//.*)?', lines[0]):
+            return False
+    return True
+
+
 def check_clean_config():
-    config = (ROOT / 'scripts/gm48_config/gm48_config.gml').read_text()
-    if not re.search(r'\bgame_id:\s*0\s*,', config) or not re.search(r'\bclient_id:\s*""', config):
-        raise SystemExit('Refusing to package: gm48_config has a Game ID or Client ID filled in.')
-    for key in ('leaderboard_id: 0', 'achievement_uuid: ""'):
-        if key not in (ROOT / 'scripts/example_config/example_config.gml').read_text():
-            raise SystemExit('Refusing to package: example_config has IDs filled in.')
-    return config
+    """gm48_game is the team's own script and never ships; its committed form is the placeholder."""
+    game = (ROOT / 'scripts/gm48_game/gm48_game.gml').read_text()
+    if not is_clean_game(game):
+        raise SystemExit('Refusing to package: gm48_game has a Game ID, Client ID or address filled in.')
+    return (ROOT / 'scripts/gm48_config/gm48_config.gml').read_text()
 
 
 def build_package(tool, package_version):
@@ -70,6 +90,8 @@ def build_package(tool, package_version):
             shutil.copytree(ROOT / relative, stage / relative)
         (stage / 'datafiles').mkdir()
         shutil.copy2(ROOT / 'README.md', stage / 'datafiles/gm48-README.txt')
+        for name in SCREEN_FILES:
+            shutil.copy2(ROOT / 'datafiles' / name, stage / 'datafiles' / name)
         shutil.copy2(ROOT / 'LICENSE', stage / 'datafiles/GM48-LICENSE.txt')
         shutil.copy2(ROOT / 'LICENSE', stage / 'LICENSE')
         (stage / PROJECT_NAME).write_text(json.dumps(project, indent=2) + '\n')
@@ -78,7 +100,7 @@ def build_package(tool, package_version):
         environment = {**os.environ, 'DOTNET_PROCESSOR_COUNT': '1', 'DOTNET_EnableWriteXorExecute': '0'}
         command = [
             tool, 'EXPORT', f'SOURCE={stage / PROJECT_NAME}', f'DESTINATION={PACKAGE}',
-            'PACKAGETYPE=Package', 'PACKAGENAME=gm48 for GameMaker', 'PACKAGEID=gm48.gamemaker',
+            'PACKAGETYPE=Package', 'PACKAGENAME=gm48.net for GameMaker', 'PACKAGEID=gm48.gamemaker',
             f'PACKAGEVERSION={package_version}', f'ADDITIONALFILES={stage / "LICENSE"}',
         ]
         # ProjectTool sometimes aborts inside .NET on this Mac; a fresh try usually works.
@@ -135,6 +157,7 @@ def check_archives(config, package_version):
         untracked = [e for e in entries if e not in tracked and e != PROJECT_NAME]
         assert not untracked, f'The example holds files git does not track: {untracked[:5]}'
         assert archive.read('scripts/gm48_config/gm48_config.gml').decode() == config, 'The example gm48_config is not clean'
+        assert is_clean_game(archive.read('scripts/gm48_game/gm48_game.gml').decode()), 'The example gm48_game is not the clean placeholder'
         print(f'PASS {EXAMPLE.name}: {len(entries)} entries, every example room, font licence, no tests')
 
 
