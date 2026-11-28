@@ -50,8 +50,8 @@ function GM48Leaderboards(_core) constructor {
 
     /// Submit a score for the signed-in player. _board is the leaderboard's name as on
     /// gm48.net, or its ID. A value can be a number or text such as a time ("01:23"). Meta is
-    /// an optional struct saved with the score. The same score again within two seconds is sent once, so
-    /// calling this every Step is safe. Before the catalog loads, the latest score per
+    /// an optional struct saved with the score. The same score again is sent once while the calls
+    /// keep coming less than two seconds apart, so calling this every Step is safe. Before the catalog loads, the latest score per
     /// board waits and is sent when it arrives.
     /// @param {String|Real} _board
     /// @param {Real|String} _value
@@ -77,10 +77,14 @@ function GM48Leaderboards(_core) constructor {
             return false;
         }
         var _id = _found.id;
-        // The same score again within two seconds is the same run: safe to call every Step.
+        // The same score again less than two seconds after the last call is the same run: safe to
+        // call every Step. Each ignored call moves the window on, so a call every Step sends once.
         var _last = board(_id);
         var _now = _client._now();
-        if (!_was_held && !is_undefined(_last.last_value) && string(_value) == _last.last_value && _now - _last.last_at < 2000) return true;
+        if (!_was_held && !is_undefined(_last.last_value) && string(_value) == _last.last_value && _now - _last.last_at < 2000) {
+            _last.last_at = _now;
+            return true;
+        }
         _last.last_value = string(_value);
         _last.last_at = _now;
         if (!_client.ready) return _hold(_id, _value, _meta);
@@ -169,7 +173,8 @@ function GM48Leaderboards(_core) constructor {
             var _new = gm48_score_number(_value), _old = gm48_score_number(_held[_i].value);
             // Text that isn't a number or a time can't be compared: the latest is kept.
             var _better = is_undefined(_new) || is_undefined(_old) || (_board.descending ? _new > _old : _new < _old);
-            if (_better) _held[_i] = { id: _id, value: _value, meta: _meta };
+            if (!_better) return true; // the better score already waits
+            _held[_i] = { id: _id, value: _value, meta: _meta };
             _client._emit({ type: GM48_EVENT_SCORED, id: _id, name: _board.name, value: _value, held: true, from_hold: false });
             return true;
         }
@@ -212,15 +217,16 @@ function GM48Leaderboards(_core) constructor {
         var _message = gm48_field(_data, "message", "");
         if (is_string(_message) && _message != "" && (_status == 403 || _status == 422 || _status == 429)) {
             _board.note = _message;
-            return;
+        } else {
+            switch (_status) {
+                case 403: _board.note = "gm48.net refused this score."; break;
+                case 404: _board.note = "That leaderboard doesn't exist on gm48.net."; break;
+                case 422: _board.note = "The score is outside this leaderboard's limits."; break;
+                case 429: _board.note = "Too many scores. Try again in a minute."; break;
+                default: _board.note = "Could not reach gm48.net. Try again.";
+            }
         }
-        switch (_status) {
-            case 403: _board.note = "gm48.net refused this score."; break;
-            case 404: _board.note = "That leaderboard doesn't exist. Check its ID on your game's dashboard."; break;
-            case 422: _board.note = "The score is outside this leaderboard's limits."; break;
-            case 429: _board.note = "Too many scores. Try again in a minute."; break;
-            default: _board.note = "Could not reach gm48.net. Try again.";
-        }
+        _client._emit({ type: GM48_EVENT_FAILED, feature: "leaderboards", id: _board.id, reason: _board.note });
     };
 
     static _on_signed_out = function() {
@@ -231,6 +237,8 @@ function GM48Leaderboards(_core) constructor {
             _board.you = undefined;
             _board.loading = false; // a reply from the ended session is dropped, so nothing would clear these
             _board.sending = false;
+            _board.last_value = undefined; // the next player's same score is theirs to send
+            _board.last_at = 0;
             for (var _r = 0; _r < array_length(_board.rows); ++_r) _board.rows[_r].is_you = false;
         }
     };

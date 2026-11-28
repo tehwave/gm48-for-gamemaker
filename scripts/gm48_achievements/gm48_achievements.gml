@@ -162,8 +162,9 @@ function GM48Achievements(_core) constructor {
                 _client.message = "Earned: " + items[_item].name;
             }
             _clear_failed(_uuid);
-            // 409 means the player already had it: nothing new to show.
-            if (_status != 409) _client._emit({ type: GM48_EVENT_EARNED, uuid: _uuid, name: _item >= 0 ? items[_item].name : "", held: false, from_hold: _was_held });
+            // 409 means the player already had it: nothing new to show, unless it was held,
+            // whose held: true announcement waits for this one.
+            if (_status != 409 || _was_held) _client._emit({ type: GM48_EVENT_EARNED, uuid: _uuid, name: _item >= 0 ? items[_item].name : "", held: false, from_hold: _was_held });
             return;
         }
         var _reason = "Could not reach gm48.net. Retry when you're ready.";
@@ -179,6 +180,7 @@ function GM48Achievements(_core) constructor {
     static _fail = function(_uuid, _reason) {
         _client.last_error = _reason;
         if (!array_contains(_failed, _uuid)) array_push(_failed, _uuid);
+        _client._emit({ type: GM48_EVENT_FAILED, feature: "achievements", id: _uuid, reason: _reason });
     };
 
     static _clear_failed = function(_uuid) {
