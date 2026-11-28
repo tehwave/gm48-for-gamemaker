@@ -129,14 +129,22 @@ function gm48_ui_draw_prompt(_ui, _action, _label, _x, _y, _align, _scale, _prim
     return _w;
 }
 
-/// The sign-in panel's line under its heading: why sign-in failed, why the player must sign in
-/// again (a module turned on since they last did), or the usual invitation.
+/// The sign-in panel's line under its heading: why the player must sign in again (a module
+/// turned on since they last did), or the usual invitation.
 /// @param {Struct.GM48} _client
 /// @return {String}
 function gm48_ui_sign_in_line(_client) {
-    if (_client.last_error != "" && _client.phase == "signed_out") return _client.last_error;
     if (_client.sign_in_note != "") return _client.sign_in_note;
     return "Sign in with your gm48.net account. Your game stays open while you do.";
+}
+
+/// The sign-in panel's status: why sign-in failed (drawn in place of the steps and the code),
+/// or what it waits for (beside the dots under the code).
+/// @param {Struct.GM48} _client
+/// @return {Struct} { text, failed }
+function gm48_ui_sign_in_status(_client) {
+    if (_client.last_error != "" && _client.phase == "signed_out") return { text: _client.last_error, failed: true };
+    return { text: _client.phase == "waiting" ? "Waiting for you to approve it on gm48.net" : "Getting your code", failed: false };
 }
 
 /// The sign-in panel: where to go, the code, and a waiting line; then who signed in.
@@ -183,6 +191,17 @@ function gm48_ui_draw_sign_in(_ui, _rect, _s) {
     gm48_ui_text_ext(_x, _y, _line, 27 * _s, _w);
     _y += gm48_ui_height_ext(_line, 27 * _s, _w) + 26 * _s;
 
+    // Failed: there is no code to enter, so why it failed takes the place of the steps, under
+    // the line that says why to sign in.
+    var _status = gm48_ui_sign_in_status(_client);
+    var _fy = _rect.y + _rect.h - 54 * _s;
+    if (_status.failed) {
+        draw_set_colour(GM48_UI_TEXT);
+        gm48_ui_text_ext(_x, _y, _status.text, 27 * _s, _w);
+        gm48_ui_draw_prompt(_ui, "back", "Back", _x + _w, _fy, fa_right, _s);
+        return;
+    }
+
     // The full address, protocol included, exactly as gm48.net sends it.
     var _address = is_struct(_client.code) ? _client.code.verification_uri : "https://gm48.net";
     var _steps = ["On your device, open " + _address, "Enter this code"];
@@ -217,9 +236,8 @@ function gm48_ui_draw_sign_in(_ui, _rect, _s) {
         draw_set_alpha(draw_get_alpha() / _a);
     }
     gm48_ui_font("body", _s);
-    gm48_ui_text(_x + 48 * _s, _y + 15 * _s, _client.phase == "waiting" ? "Waiting for you to approve it on gm48.net" : "Getting your code", GM48_UI_MUTED, fa_left, fa_middle);
+    gm48_ui_text(_x + 48 * _s, _y + 15 * _s, _status.text, GM48_UI_MUTED, fa_left, fa_middle);
     // Open the page for them, code filled in; Back stays on the right like every prompt row.
-    var _fy = _rect.y + _rect.h - 54 * _s;
     if (_client.phase == "waiting") gm48_ui_draw_prompt(_ui, "confirm", "Open in browser", _x, _fy, fa_left, _s, true);
     gm48_ui_draw_prompt(_ui, "back", "Back", _x + _w, _fy, fa_right, _s);
 }

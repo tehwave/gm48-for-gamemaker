@@ -38,7 +38,7 @@ What has actually been run, and where. GameMaker LTS 2026 (IDE 2026.0.0.16, runt
 
 The screens draw in the window's real pixels through a scaled world matrix, whatever GUI size the game set, and the game's own GUI settings are never changed. A test project (see `reports/` in a local checkout) measured this first: at GUIs of 320x180, 480x270 and 1920x1080 and with a maximised GUI, text drawn this way was pixel-identical to a native GUI.
 
-`tools/shots.sh` captured nineteen screens in faked states on macOS (`GM48SHOTS PASS 19`, 2026-11-28), saved from the window's back buffer: the eight package states at 1280x720, the setup notice for runs from the IDE, the three multiplayer screens, and seven sizes:
+`tools/shots.sh` captured twenty-two screens in faked states on macOS (`GM48SHOTS PASS 22`, 2026-11-28), saved from the window's back buffer: the eight package states at 1280x720, the setup notice for runs from the IDE, the three multiplayer screens, seven sizes, and a failed sign-in under the "sign in again" note at 1280x720, a 480x270 GUI and 4:3:
 
 - a 480x270 game GUI on a 1280x720 window (leaderboard, sign-in, pop-up);
 - a 320x180 GUI on a 1920x1080 window;

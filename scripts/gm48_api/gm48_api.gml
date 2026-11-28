@@ -75,11 +75,16 @@ function gm48_wants_input() {
 
 /// Start signing the player in: opens the sign-in screen, or asks gm48.net for a code when the
 /// screens are off. Signed in, or with sign-in already under way, it does nothing, so a call
-/// every Step doesn't start it over.
+/// every Step doesn't start it over. Once the player closes the screen or sign-in fails, a call
+/// every Step doesn't open it or ask gm48.net again until a Step passes without the call.
 /// @return {Bool} True when sign-in started.
 function gm48_sign_in() {
     var _client = gm48_client();
     if (_client.phase != "signed_out") return false;
+    if (_client._sign_in_held) {
+        _client._sign_in_held_seen = true;
+        return false;
+    }
     if (is_struct(_client.ui)) {
         _client.ui.open_sign_in();
         return _client.phase != "signed_out";

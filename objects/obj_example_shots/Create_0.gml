@@ -47,6 +47,20 @@ global.example_reset_ui = function() {
     _ui._approved_at = -1;
     _ui.best_flash = undefined;
     _ui.notice = undefined;
+    global.gm48.last_error = "";
+    global.gm48.sign_in_note = "";
+};
+
+/// The sign-in screen after its code request failed, with the note that says why to sign in again.
+global.example_sign_in_failed = function() {
+    global.example_reset_ui();
+    var _gm48 = global.gm48;
+    _gm48.ready = false;
+    _gm48.phase = "signed_out";
+    _gm48.code = undefined;
+    _gm48.sign_in_note = "This game now has leaderboards. Sign in again to keep your scores.";
+    _gm48.last_error = "gm48_game has no Game ID or Client ID. Copy the setup block from your game's GameMaker page on gm48.net again."; // the longest failure
+    global.example_panel("sign_in");
 };
 
 /// A toast that has finished arriving.
@@ -160,6 +174,13 @@ scenarios = [
     { name: "18-maximised-toast", room: rm_achievements, setup: function() {
         global.example_reset_ui(); global.example_ready_as("Ada"); global.example_toast("Night Owl", "Light every lantern before dawn", false);
         window_set_size(1000, 700); display_set_gui_maximise();
+    }, after: function() {} },
+    { name: "20-sign-in-note-failed", room: rm_start, setup: function() { global.example_sign_in_failed(); }, after: function() {} },
+    { name: "21-gui480-sign-in-note-failed", room: rm_start, setup: function() {
+        global.example_sign_in_failed(); global.example_display(1280, 720, 480, 270);
+    }, after: function() {} },
+    { name: "22-4x3-sign-in-note-failed", room: rm_start, setup: function() {
+        global.example_sign_in_failed(); global.example_display(800, 600);
     }, after: function() {} },
     { name: "19-notice", room: rm_achievements, setup: function() {
         global.example_reset_ui();

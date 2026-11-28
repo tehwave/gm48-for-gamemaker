@@ -155,7 +155,7 @@ earned = gm48_on(GM48_EVENT_EARNED, function(_event) {
 | --- | --- |
 | `GM48_EVENT_EARNED` | `uuid`, `name`, `held`: an achievement was earned. `held` is `true` while it waits for the player to sign in; it is said again with `held: false` when it lands. |
 | `GM48_EVENT_SCORED` | `id`, `name`, `value`, `held`: a score was stored, or kept while signed out. |
-| `GM48_EVENT_FAILED` | `feature`, `id`, `reason`: `feature` is `"setup"` for a `[gm48]` line, with the sentence in `reason`; `"achievements"` when gm48.net refused an award, with its UUID in `id`; `"leaderboards"` when a score or a page failed, with the board's ID in `id`; or `"multiplayer"` when a multiplayer call failed. `reason` is a sentence to show the player, except for `"setup"`. |
+| `GM48_EVENT_FAILED` | `feature`, `id`, `reason`: something didn't work, and `reason` says what in one sentence. `feature` is `"achievements"` when gm48.net refused an award (`id` is its UUID), `"leaderboards"` when a score or a page failed (`id` is the board's ID), `"multiplayer"` when a multiplayer call failed (`id` says which), or `"setup"` for a mistake in your setup or your calls (the same sentence as the `[gm48]` line in Output). A `"setup"` reason is written for you, not your players. The others are written for players, so you can show them as they are; the one exception is gm48.net refusing an award or multiplayer for this game, where the sentence tells you what to fix in `gm48_game`. |
 | `GM48_EVENT_SIGNED_IN` | `user`: the player signed in. |
 | `GM48_EVENT_SIGNED_OUT` | none |
 | `GM48_EVENT_CATALOG` | `loaded`, `failed`: the game's achievements and leaderboards arrived from gm48.net, or could not. |

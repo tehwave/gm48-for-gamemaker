@@ -7,6 +7,26 @@ function gm48_test_sent_to(_part) {
     return _n;
 }
 
+/// How many requests to a path that contains _part a client has made: the ones sent (its one
+/// in flight among them) plus the ones still waiting in its queue behind that one.
+function gm48_test_requests_to(_client, _part) {
+    var _n = gm48_test_sent_to(_part);
+    for (var _i = 0; _i < array_length(_client._queue); ++_i) if (string_pos(_part, _client._queue[_i].path) > 0) _n += 1;
+    return _n;
+}
+
+/// Call gm48_sign_in and Step the client 30 times, answering every request with _status.
+/// @return {Bool} True when a call started sign-in or the sign-in screen opened again.
+function gm48_test_sign_in_every_step(_client, _status) {
+    var _started = false;
+    repeat (30) {
+        if (gm48_sign_in()) _started = true;
+        _client.step();
+        if (!is_undefined(_client._active)) gm48_test_reply(_client, _status, {});
+    }
+    return _started;
+}
+
 function gm48_test_review() {
     var _saved = variable_global_exists("gm48") ? global.gm48 : undefined;
     var _first = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
@@ -18,12 +38,13 @@ function gm48_test_review() {
         _c.leaderboards.submit(3, 1500);
         global.gm48_fake_time += 17;
     }
-    gm48_check(gm48_test_sent_to("/scores") == 1, "the same score every Step for a minute is sent once");
+    // Count the queue too: requests go one at a time, so repeats would wait there, unsent.
+    gm48_check(gm48_test_requests_to(_c, "/scores") == 1, "the same score every Step for a minute is sent once");
     gm48_test_reply(_c, 200, { data: { id: 1 } });
     _c._active = undefined; // the page reload after it isn't part of this check
     _c._queue = [];
     _c.leaderboards.submit(3, 1400);
-    gm48_check(gm48_test_sent_to("/scores") == 2, "a new value is sent at once");
+    gm48_check(gm48_test_sent_to("/scores") == 2 && gm48_test_requests_to(_c, "/scores") == 2, "a new value is sent at once");
     _c.sign_out();
     gm48_check(is_undefined(_c.leaderboards.board(3).last_value) && _c.leaderboards.board(3).last_at == 0, "signing out forgets the last score sent");
 
@@ -64,6 +85,15 @@ function gm48_test_review() {
     gm48_test_reply_after_poll(_later, 5000, { token_type: "Bearer", access_token: "a2", refresh_token: "r2", expires_in: 3600 });
     gm48_test_reply(_later, 200, { data: { id: 7, name: "Ada", avatar_asset: "" } });
     gm48_check(_later.ready && _later.sign_in_note == "", "signing in clears the note");
+    // 3b. A failure while the note shows: the note stays first, and the failure shows under it.
+    var _offline = gm48_test_ui_client();
+    _offline.sign_in_note = _note;
+    _offline.ui.open_sign_in();
+    gm48_test_reply(_offline, 0, "");
+    var _status = gm48_ui_sign_in_status(_offline);
+    gm48_check(gm48_ui_sign_in_line(_offline) == _note && _status.failed && _status.text == "Could not reach gm48.net. Check your connection and try again.", "a failure on the sign-in screen keeps the note and shows the failure under it");
+    _offline.sign_in_note = "";
+    gm48_check(gm48_ui_sign_in_line(_offline) == "Sign in with your gm48.net account. Your game stays open while you do." && gm48_ui_sign_in_status(_offline).failed, "without a note, the invitation stays and the failure still shows");
     gm48_check(is_struct(global.gm48_test_written) && global.gm48_test_written.scopes == "me leaderboards achievements" && global.gm48_test_written.access_token == "a2", "the saved sign-in records its scopes");
 
     // 4 and 15. Failed awards and scores are failed events, in words for players.
@@ -146,6 +176,34 @@ function gm48_test_review() {
     gm48_check(!_again && gm48_test_sent_to("/oauth/device/code") == _codes + 1, "gm48_sign_in again while it asks for a code does nothing");
     gm48_test_reply(_c, 200, gm48_test_code_reply());
     gm48_check(!gm48_sign_in() && _c.code.user_code == "BCDFGHJK" && _c.phase == "waiting", "gm48_sign_in while the player enters the code keeps the code");
+    gm48_test_ui_press(_c, "back");
+    gm48_check(_c.ui.panel == "none" && _c.phase == "signed_out", "back closes sign-in");
+    gm48_check(!gm48_test_sign_in_every_step(_c, 200) && _c.ui.panel == "none" && gm48_test_sent_to("/oauth/device/code") == _codes + 1, "gm48_sign_in every Step leaves the closed sign-in screen closed");
+    _c.step();
+    _c.step();
+    gm48_check(gm48_sign_in() && _c.ui.panel == "sign_in" && gm48_test_sent_to("/oauth/device/code") == _codes + 2, "after a Step without the call, gm48_sign_in opens it again");
+
+    // 8b. After a failed code request, gm48_sign_in every Step doesn't ask gm48.net again.
+    _c = gm48_test_ui_client();
+    global.gm48 = _c;
+    _codes = gm48_test_sent_to("/oauth/device/code");
+    gm48_sign_in();
+    gm48_test_reply(_c, 500, {});
+    gm48_check(_c.phase == "signed_out" && _c.ui.panel == "sign_in" && gm48_ui_sign_in_status(_c).failed, "a failed code request says so on the sign-in screen");
+    gm48_check(!gm48_test_sign_in_every_step(_c, 500) && gm48_test_sent_to("/oauth/device/code") == _codes + 1, "gm48_sign_in every Step after a failed code request asks once");
+    _c.step();
+    _c.step();
+    gm48_check(gm48_sign_in() && gm48_test_sent_to("/oauth/device/code") == _codes + 2, "after a Step without the call, gm48_sign_in asks again");
+    _c = gm48_test_client({ leaderboards: true, achievements: false, multiplayer: false });
+    _c.ui = undefined; // with the screens off, gm48_sign_in asks gm48.net itself
+    global.gm48 = _c;
+    _codes = gm48_test_sent_to("/oauth/device/code");
+    gm48_check(gm48_sign_in(), "gm48_sign_in without the screens asks for a code");
+    gm48_test_reply(_c, 0, "");
+    gm48_check(!gm48_test_sign_in_every_step(_c, 0) && gm48_test_sent_to("/oauth/device/code") == _codes + 1, "and every Step after it fails, asks once");
+    _c.step();
+    _c.step();
+    gm48_check(gm48_sign_in() && gm48_test_sent_to("/oauth/device/code") == _codes + 2, "and asks again after a Step without the call");
 
     // 9. A different call while one waits says what it waits for.
     _c = gm48_test_client({ leaderboards: false, achievements: false, multiplayer: true });
@@ -188,7 +246,8 @@ function gm48_test_review() {
     global.gm48 = _c;
     var _buffer = buffer_create(4, buffer_fixed, 1);
     gm48_check(!gm48_send_bytes(_buffer, 0) && gm48_test_last_problem() == "gm48_send_bytes takes a buffer that exists and how many of its bytes to send: more than 0 and no more than the buffer holds.", "a size of 0 is refused");
-    gm48_check(!gm48_send_bytes(_buffer, 5), "a size past the buffer's end is refused");
+    _c.problems = []; // each problem is said once: forget size 0's, so size 5 has to say its own
+    gm48_check(!gm48_send_bytes(_buffer, 5) && array_length(_c.problems) == 1 && gm48_test_last_problem() == "gm48_send_bytes takes a buffer that exists and how many of its bytes to send: more than 0 and no more than the buffer holds.", "a size past the buffer's end is refused");
     buffer_delete(_buffer);
 
     global.gm48 = _saved;

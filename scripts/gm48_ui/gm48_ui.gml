@@ -137,7 +137,10 @@ function GM48UI(_core) constructor {
     static close = function(_choice = "back") {
         _waiting_board = undefined;
         if (panel == "none") return;
-        if (panel == "sign_in" && !_client.ready) _client.cancel_sign_in();
+        if (panel == "sign_in" && !_client.ready) {
+            _client.cancel_sign_in();
+            _client._hold_sign_in(); // the player closed it: a call every Step doesn't reopen it
+        }
         var _closed = panel;
         panel = "none";
         if (_closed == "leaderboard") {

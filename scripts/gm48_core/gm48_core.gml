@@ -72,6 +72,8 @@ function GM48(_config) constructor {
     _interval = 5;
     _next_poll = 0;
     _polling = false;
+    _sign_in_held = false;      // the player closed sign-in, or it failed: gm48_sign_in every Step doesn't start it over...
+    _sign_in_held_seen = false; // ...until a Step passes without that call
 
     // Seams that tests replace.
     _send_http = function(_url, _method, _headers, _body) {
@@ -310,6 +312,8 @@ function GM48(_config) constructor {
 
     /// Advance polling, timeouts and modules. obj_gm48's Step event calls this.
     static step = function() {
+        if (!_sign_in_held_seen) _sign_in_held = false;
+        _sign_in_held_seen = false;
         if (!is_undefined(_active) && _now() - _active.sent_at > 30000) {
             _received(_active, 0, "");
         }
@@ -490,6 +494,7 @@ function GM48(_config) constructor {
                 _reset_code();
                 phase = "signed_out";
                 message = "Sign-in cancelled.";
+                _hold_sign_in();
                 break;
             default:
                 // A dropped connection, or (in browser builds, which get error replies without
@@ -695,6 +700,14 @@ function GM48(_config) constructor {
         phase = "signed_out";
         last_error = _error;
         message = _error;
+        _hold_sign_in();
+    };
+
+    /// Sign-in ended without the player signed in (closed, refused or failed): gm48_sign_in
+    /// called every Step leaves it ended until a Step passes without the call.
+    static _hold_sign_in = function() {
+        _sign_in_held = true;
+        _sign_in_held_seen = true;
     };
 
     static _reset_code = function() {
