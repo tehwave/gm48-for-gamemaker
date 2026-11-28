@@ -1,7 +1,7 @@
 /// The package's own screens: sign-in, achievement toasts and leaderboards.
 ///
 /// This holds only the screens' options. Your game's own values (address, Game ID, Client ID
-/// and modules) live in your gm48_game script, the setup code pasted from your game's dashboard on gm48.net, under gm48.net in your game.
+/// and modules) live in your gm48_game script, the setup code pasted from your game's dashboard on gm48.net, under gm48.net API.
 function gm48_config() {
     return {
         // Set draw to false to draw your own screens (copy gm48_ui_draw to start); enabled false turns them off.

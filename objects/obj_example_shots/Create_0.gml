@@ -59,7 +59,7 @@ global.example_sign_in_failed = function() {
     _gm48.phase = "signed_out";
     _gm48.code = undefined;
     _gm48.sign_in_note = "This game now has leaderboards. Sign in again to keep your scores.";
-    _gm48.last_error = "gm48_game has no Game ID or Client ID. Copy the setup code again from your game's dashboard on gm48.net, under gm48.net in your game."; // the longest failure
+    _gm48.last_error = "gm48_game has no Game ID or Client ID. Copy the setup code again from your game's dashboard on gm48.net, under gm48.net API."; // the longest failure
     global.example_panel("sign_in");
 };
 
@@ -184,7 +184,7 @@ scenarios = [
     }, after: function() {} },
     { name: "19-notice", room: rm_achievements, setup: function() {
         global.example_reset_ui();
-        global.gm48.ui.notice = { text: "gm48_game has no Game ID or Client ID. Copy the setup code again from your game's dashboard on gm48.net, under gm48.net in your game.", born: current_time - 1000 };
+        global.gm48.ui.notice = { text: "gm48_game has no Game ID or Client ID. Copy the setup code again from your game's dashboard on gm48.net, under gm48.net API.", born: current_time - 1000 };
     }, after: function() {} },
     { name: "09-multiplayer-lobby", room: rm_multiplayer, setup: function() { global.example_reset_ui(); global.example_ready_as("Ada"); }, after: function() {} },
     { name: "10-multiplayer-code", room: rm_multiplayer, setup: function() {}, after: function() { with (obj_example_multiplayer) { typing = true; keyboard_string = "K7P"; } } },

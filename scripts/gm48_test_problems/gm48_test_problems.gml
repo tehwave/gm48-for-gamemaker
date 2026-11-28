@@ -7,7 +7,7 @@ function gm48_test_problems() {
     _client.on(GM48_EVENT_FAILED, method({ heard: _heard }, function(_e) { array_push(heard, _e.id); }));
     _client.start();
     gm48_test_reply(_client, 404, "{}");
-    gm48_check(array_length(global.gm48_test_log) == 1 && global.gm48_test_log[0] == "[gm48] Game ID 12 isn't on gm48.net. Copy the setup code again from your game's dashboard on gm48.net, under gm48.net in your game.", "a missing game says which Game ID and what to do");
+    gm48_check(array_length(global.gm48_test_log) == 1 && global.gm48_test_log[0] == "[gm48] Game ID 12 isn't on gm48.net. Copy the setup code again from your game's dashboard on gm48.net, under gm48.net API.", "a missing game says which Game ID and what to do");
     gm48_check(array_equals(_heard, ["catalog_404"]), "a problem is a failed event");
     gm48_check(_client.on("earnd", function(_e) {}) == -1 && string_pos("no event called \"earnd\"", global.gm48_test_log[array_length(global.gm48_test_log) - 1]) > 0, "an unknown event is said");
     global.gm48_test_log = [global.gm48_test_log[0]];
@@ -49,7 +49,7 @@ function gm48_test_problems() {
     global.gm48_test_log = [];
     _noids._log = function(_line) { array_push(global.gm48_test_log, _line); };
     _noids.start();
-    gm48_check(global.gm48_test_log[0] == "[gm48] gm48_game has no Game ID or Client ID. Copy the setup code again from your game's dashboard on gm48.net, under gm48.net in your game.", "missing ids are said in plain words");
+    gm48_check(global.gm48_test_log[0] == "[gm48] gm48_game has no Game ID or Client ID. Copy the setup code again from your game's dashboard on gm48.net, under gm48.net API.", "missing ids are said in plain words");
     var _off = gm48_test_client();
     global.gm48_test_log = [];
     _off._log = function(_line) { array_push(global.gm48_test_log, _line); };

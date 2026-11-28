@@ -13,13 +13,13 @@ Both are on the [releases page](https://github.com/tehwave/gm48-for-gamemaker/re
 
 ## Your First Achievement
 
-Your game's page on gm48.net is made when you submit your game to the jam. You can submit early, while the jam runs, and keep uploading new builds until submissions close. Add an achievement there first: open **Dashboard**, your game, then **gm48.net in your game**, and add one on the **Achievements** tab.
+Your game's page on gm48.net is made when you submit your game to the jam. You can submit early, while the jam runs, and keep uploading new builds until submissions close. Add an achievement there first: open **Dashboard**, your game, then **gm48.net API**, and add one on the **Achievements** tab.
 
 1. **Import the package.** In GameMaker, choose **Tools > Import Local Package**, pick `gm48.yymps` and import everything. A `gm48` folder of scripts and objects appears in your Asset Browser.
 
-2. **Paste your game's setup code.** In your game's dashboard on gm48.net, open **gm48.net in your game**. The setup code is on the **Get started** tab: press its **Copy GML** button. In GameMaker's Asset Browser, right-click, choose **Create > Script**, name it `gm48_game`, select everything in it, delete it, and paste. Keep the `function gm48_game()` line as pasted. The setup code holds your game's Game ID and Client ID, the two values that tell gm48.net which game this is, so you never type them. You do this once.
+2. **Paste your game's setup code.** In your game's dashboard on gm48.net, open **gm48.net API**. The setup code is on the **Get started** tab: press its **Copy GML** button. In GameMaker's Asset Browser, right-click, choose **Create > Script**, name it `gm48_game`, select everything in it, delete it, and paste. Keep the `function gm48_game()` line as pasted. The setup code holds your game's Game ID and Client ID, the two values that tell gm48.net which game this is, so you never type them. You do this once.
 
-   ![The Get started tab under gm48.net in your game on gm48.net, with the setup code and its Copy GML button](docs/screenshots/gm48net-setup-block.png)
+   ![The Get started tab under gm48.net API on gm48.net, with the setup code and its Copy GML button](docs/screenshots/gm48net-setup-block.png)
 
 3. **Paste the achievement's line.** On the **Achievements** tab of the same page, press **Copy GML** on the achievement's row and paste the line into the event where your game decides the player earned it, for example inside an `if` in your player object's Step event, or in a Collision event:
 
@@ -39,7 +39,7 @@ Added another achievement on gm48.net? Copy its line. `gm48_game` stays as it is
 
 ## Leaderboards
 
-Add a leaderboard on the **Leaderboards** tab of your game's dashboard, under **gm48.net in your game**. Its row has its own **Copy GML** button, which copies both of these lines with the leaderboard's name. In the event where a run ends (for example when your player's health reaches 0), send the score and show the board:
+Add a leaderboard on the **Leaderboards** tab of your game's dashboard, under **gm48.net API**. Its row has its own **Copy GML** button, which copies both of these lines with the leaderboard's name. In the event where a run ends (for example when your player's health reaches 0), send the score and show the board:
 
 ```gml
 gm48_submit_score("High Score", score);
@@ -116,14 +116,14 @@ When something in your setup or a call needs fixing, the package writes one line
 
 In runs started from GameMaker, the same sentence also shows in a small panel in the corner, labelled "For you, not your players". Built games never show it.
 
-![A small panel in the bottom-left corner, labelled For you, not your players: gm48_game has no Game ID or Client ID. Copy the setup code again from your game's dashboard on gm48.net, under gm48.net in your game.](docs/screenshots/19-notice.png)
+![A small panel in the bottom-left corner, labelled For you, not your players: gm48_game has no Game ID or Client ID. Copy the setup code again from your game's dashboard on gm48.net, under gm48.net API.](docs/screenshots/19-notice.png)
 
 | The line says | What to do |
 | --- | --- |
-| Create a script named gm48_game and paste into it the setup code from your game's dashboard on gm48.net, under gm48.net in your game. | Do step 2 of Your First Achievement. The script's name must be exactly `gm48_game`. |
-| gm48_game has no Game ID or Client ID. Copy the setup code again from your game's dashboard on gm48.net, under gm48.net in your game. | Press **Copy GML** on the **Get started** tab and replace everything in `gm48_game`. |
+| Create a script named gm48_game and paste into it the setup code from your game's dashboard on gm48.net, under gm48.net API. | Do step 2 of Your First Achievement. The script's name must be exactly `gm48_game`. |
+| gm48_game has no Game ID or Client ID. Copy the setup code again from your game's dashboard on gm48.net, under gm48.net API. | Press **Copy GML** on the **Get started** tab and replace everything in `gm48_game`. |
 | base_url in gm48_game must start with https://. | Copy the setup code again. |
-| Game ID 1234 isn't on gm48.net. Copy the setup code again from your game's dashboard on gm48.net, under gm48.net in your game. | The code came from another game, or was edited. Copy it again from this game's dashboard. |
+| Game ID 1234 isn't on gm48.net. Copy the setup code again from your game's dashboard on gm48.net, under gm48.net API. | The code came from another game, or was edited. Copy it again from this game's dashboard. |
 | Could not reach https://gm48.net. Your game keeps working, and gm48 tries again when the player signs in. | Check the internet connection. Achievements and scores wait meanwhile. |
 | gm48.net could not load this game (500). It tries again when the player signs in. | gm48.net had a problem. Try again in a moment. |
 | gm48_award: there's no achievement called "First Fligt". This game's achievements are: First Flight, Night Owl. | Use one of the names it lists, or copy the line again with **Copy GML**. Case and extra spaces don't matter. |
