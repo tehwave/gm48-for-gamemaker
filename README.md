@@ -76,7 +76,7 @@ Scores can be numbers or times like `"01:23"`. A struct (GML's `{ name: value }`
 
 ### Turning a Module On Later
 
-A module is a feature you switch on in `gm48_game`: achievements, leaderboards or multiplayer. The setup code turns on achievements if your game has any, and leaderboards if it has any. To change that later, edit `modules` in `gm48_game`:
+A module is a feature you switch on in `gm48_game`: achievements, leaderboards or multiplayer. The setup code turns achievements and leaderboards on, and leaves multiplayer off. To change that, edit `modules` in `gm48_game`:
 
 ```gml
 modules: {
@@ -134,7 +134,7 @@ In runs started from GameMaker, the same sentence also shows in a small panel in
 
 A few things players see are not mistakes:
 
-- "This game now has leaderboards. Sign in again to keep your scores." on the sign-in screen: you turned a module on, and players who signed in before sign in once more.
+- "This game now has multiplayer. Sign in again to play online." on the sign-in screen: you turned a module on (usually multiplayer), and players who signed in before sign in once more.
 - "The score is outside this leaderboard's limits." on the board: the leaderboard's cheat checks on gm48.net refused it.
 
 ## Going Further

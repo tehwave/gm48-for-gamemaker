@@ -123,12 +123,12 @@ function GM48(_config) constructor {
         var _saved = _load_tokens();
         if (is_undefined(_saved)) return;
         // A sign-in saved before a module was turned on lacks that module's permission.
-        var _wanted = [["leaderboards", "scores"], ["achievements", "achievements"], ["multiplayer", "place"]];
+        var _wanted = [["leaderboards", "Sign in again to keep your scores."], ["achievements", "Sign in again to keep your achievements."], ["multiplayer", "Sign in again to play online."]];
         var _saved_scopes = " " + _saved.scopes + " ";
         for (var _i = 0; _i < array_length(_wanted); ++_i) {
             if (config.modules[$ _wanted[_i][0]] && string_pos(" " + _wanted[_i][0] + " ", _saved_scopes) == 0) {
                 _delete_tokens();
-                sign_in_note = "This game now has " + _wanted[_i][0] + ". Sign in again to keep your " + _wanted[_i][1] + ".";
+                sign_in_note = "This game now has " + _wanted[_i][0] + ". " + _wanted[_i][1];
                 message = sign_in_note;
                 return;
             }
