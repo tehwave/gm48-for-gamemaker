@@ -288,6 +288,7 @@ function GM48Multiplayer(_core) constructor {
                 } else if (_event.slot == 0 && relay.slot != 0) {
                     _ending = { reason: GM48_REASON_CLOSED, message: gm48_relay_close_message(4007) };
                 }
+                if (_event.slot == relay.slot) break; // you: the match ends when the relay lets go
                 var _reasons = { closed: GM48_REASON_LEFT, timed_out: GM48_REASON_TIMED_OUT, kicked: GM48_REASON_KICKED, replaced: GM48_REASON_REPLACED };
                 var _reason = _reasons[$ _event.reason] ?? GM48_REASON_LEFT;
                 _client._emit({ type: GM48_EVENT_PLAYER_LEFT, player: _player_at(_event.slot), reason: _reason });
@@ -368,6 +369,7 @@ function GM48Multiplayer(_core) constructor {
 
     static _seat = function(_name, _method, _path_text, _body, _code_text) {
         if (!_client.ready) return false;
+        _say_pending(); // a match just left ends before the new one starts
         _ticket_retried = false;
         var _queued = _request_seat(_name, _method, _path_text, _body);
         if (_queued) {
@@ -408,12 +410,15 @@ function GM48Multiplayer(_core) constructor {
             relay.connect(_relay.url, _relay.ticket);
             return;
         }
+        var _was_abandoned = _abandoned;
         _abandoned = false;
+        if (_was_abandoned) return; // nobody waits for this seat any more
         if (_state == GM48_MATCH_JOINING) _state = "";
         _fail(_call, _status, _data);
     };
 
     static _started = function(_status, _data) {
+        if (_state == "") return; // the player left before gm48.net answered
         var _session = gm48_field(_data, "data");
         if (_status != 200 || !is_struct(_session)) {
             _fail("start", _status, _data);
@@ -432,6 +437,7 @@ function GM48Multiplayer(_core) constructor {
     };
 
     static _session_reply = function(_name, _status, _data) {
+        if (_state == "") return; // the player left before gm48.net answered
         var _session = gm48_field(_data, "data");
         if (_status == 200 && is_struct(_session)) {
             session = _session;
@@ -483,10 +489,15 @@ function GM48Multiplayer(_core) constructor {
         relay.network_event(_map);
     };
 
-    static _step = function() {
+    /// Say the events kept for the next Step now.
+    static _say_pending = function() {
         var _said = _pending;
         _pending = [];
         for (var _i = 0; _i < array_length(_said); ++_i) _client._emit(_said[_i]);
+    };
+
+    static _step = function() {
+        _say_pending();
         relay.step();
         var _events = _take_relay_events();
         for (var _i = 0; _i < array_length(_events); ++_i) _relay_event(_events[_i]);
@@ -496,6 +507,7 @@ function GM48Multiplayer(_core) constructor {
 
     static _on_signed_out = function() {
         var _was_in_room = _state == GM48_MATCH_LOBBY || _state == GM48_MATCH_PLAYING;
+        if (_state == GM48_MATCH_JOINING) _abandoned = true; // a late seat reply connects nothing
         relay.close();
         _drop_relay_events();
         session = undefined;

@@ -364,4 +364,90 @@ function gm48_test_multiplayer_match() {
     _c.step();
     _last = gm48_test_last_event(_got);
     gm48_check(_last.type == GM48_EVENT_MATCH_ENDED && _last.reason == GM48_REASON_LEFT && is_undefined(_c.multiplayer.match()), "signing out ends the match");
+
+    // A kicked player hears the match end, not that they left.
+    _t = gm48_test_match_client();
+    _c = _t.client;
+    _relay = _t.relay;
+    _got = _t.got;
+    _c.multiplayer.join_code("K7PQ2M");
+    gm48_test_reply(_c, 200, gm48_test_session_reply(1));
+    gm48_test_relay_welcome(_relay, 1, 0);
+    _c.step();
+    _count = array_length(_got);
+    gm48_test_match_frame(_t, [0x06, 0x01, 0x03]);
+    gm48_check(array_length(_got) == _count, "a kicked player hears no player_left about themselves");
+    gm48_test_relay_event(_relay, network_type_disconnect);
+    _c.step();
+    _last = gm48_test_last_event(_got);
+    gm48_check(_last.type == GM48_EVENT_MATCH_ENDED && _last.reason == GM48_REASON_KICKED && _last.message == "The host removed you from the match.", "a kicked player's match ends as kicked");
+
+    // A late start reply after leaving changes nothing.
+    _t = gm48_test_match_client();
+    _c = _t.client;
+    _got = _t.got;
+    _c.multiplayer.host({});
+    gm48_test_reply(_c, 201, gm48_test_session_reply(0));
+    gm48_test_relay_welcome(_t.relay, 0, 0);
+    _c.step();
+    _c.multiplayer.start();
+    _c.multiplayer.leave();
+    _c.step();
+    _count = array_length(_got);
+    _playing = gm48_test_session_reply(0).data.session;
+    _playing.status = "playing";
+    gm48_test_reply(_c, 200, { data: _playing });
+    _c.step();
+    gm48_check(array_length(_got) == _count && is_undefined(_c.multiplayer.session) && is_undefined(_c.multiplayer.match()), "a late start reply after leaving is ignored");
+    _t = gm48_test_match_client();
+    _c = _t.client;
+    _got = _t.got;
+    _c.multiplayer.host({});
+    gm48_test_reply(_c, 201, gm48_test_session_reply(0));
+    gm48_test_relay_welcome(_t.relay, 0, 0);
+    _c.step();
+    _c.multiplayer.start();
+    _c.multiplayer.leave();
+    _c.step();
+    _count = array_length(_got);
+    gm48_test_reply(_c, 409, { message: "The session has already started." });
+    gm48_check(array_length(_got) == _count, "a late start refusal after leaving says nothing");
+
+    // A join abandoned while gm48.net seats says no failure when gm48.net refuses.
+    _t = gm48_test_match_client();
+    _c = _t.client;
+    _got = _t.got;
+    _c.multiplayer.join_code("K7PQ2M");
+    _c.multiplayer.leave();
+    _count = array_length(_got);
+    gm48_test_reply(_c, 500, {});
+    gm48_check(array_length(_got) == _count && is_undefined(_c.multiplayer.match()), "an abandoned join's refusal says nothing");
+
+    // Leaving and joining in the same Step: the old match ends before the new one starts.
+    _t = gm48_test_match_client();
+    _c = _t.client;
+    _got = _t.got;
+    _c.multiplayer.join_code("K7PQ2M");
+    gm48_test_reply(_c, 200, gm48_test_session_reply(1));
+    gm48_test_relay_welcome(_t.relay, 1, 0);
+    _c.step();
+    var _seen = { state: "unset" };
+    _c.on(GM48_EVENT_MATCH_ENDED, method({ seen: _seen, client: _c }, function(_e) { var _m = client.multiplayer.match(); seen.state = is_undefined(_m) ? "none" : _m.state; }));
+    _c.multiplayer.leave();
+    _c.multiplayer.join_code("ABCDEF");
+    _last = gm48_test_last_event(_got);
+    gm48_check(_last.type == GM48_EVENT_MATCH_ENDED && _last.reason == GM48_REASON_LEFT && _seen.state == "none", "the left match ends before the new join starts");
+    gm48_check(_c.multiplayer.match().state == GM48_MATCH_JOINING, "the new join is under way");
+    _count = array_length(_got);
+    _c.step();
+    gm48_check(array_length(_got) == _count, "the old match ends once");
+
+    // Signing out while joining: a late seat reply connects nothing.
+    _t = gm48_test_match_client();
+    _c = _t.client;
+    _got = _t.got;
+    _c.multiplayer.join_code("K7PQ2M");
+    _c.sign_out();
+    _c.multiplayer._seated(200, gm48_test_session_reply(1));
+    gm48_check(_t.relay.state != "connecting" && is_undefined(_c.multiplayer.match()) && is_undefined(_c.multiplayer.session), "a seat reply after signing out connects nothing");
 }
