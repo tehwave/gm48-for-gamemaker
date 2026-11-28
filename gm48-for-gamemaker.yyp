@@ -364,6 +364,12 @@
     },
     {
       "id": {
+        "name": "gm48_test_review",
+        "path": "scripts/gm48_test_review/gm48_test_review.yy"
+      }
+    },
+    {
+      "id": {
         "name": "gm48_test_settings",
         "path": "scripts/gm48_test_settings/gm48_test_settings.yy"
       }
