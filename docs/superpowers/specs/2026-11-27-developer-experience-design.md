@@ -57,7 +57,7 @@ Adding an achievement or a leaderboard later needs nothing in the game but its l
   - the team switches modules by hand afterwards.
 - **`gm48_game` is the team's script, not the package's.** The package never ships it, so an update import can't overwrite it. `gm48_config` keeps only the screens' options.
 - **`obj_gm48` creates itself** on the first `gm48_` call. Placing it by hand still works and is no longer needed.
-- **Turning a module on after players have signed in:** a saved sign-in that lacks the new module's permission is not used. The player is asked to sign in again: "This game now has leaderboards. Sign in again to keep your scores." Everything they earn meanwhile is held, as when signed out.
+- **Turning a module on after players have signed in:** a saved sign-in that lacks the new module's permission is not used. The player is asked to sign in again, on the sign-in screen until they do: "This game now has leaderboards. Sign in again to keep your scores." Everything they earn meanwhile is held, as when signed out.
 
 ### Calls
 
@@ -172,7 +172,7 @@ Every function returns at once. Answers and failures arrive as events.
 | `GM48_EVENT_MATCH_ENDED` | `"match_ended"` | `{ reason, message }`, where reason is `GM48_REASON_LEFT`, `_CLOSED`, `_KICKED` or `_LOST`, and message is a sentence to show |
 | `GM48_EVENT_MESSAGE` | `"message"` | `{ from, player, data }` |
 | `GM48_EVENT_BYTES` | `"bytes"` | `{ from, player, buffer, size }`: the buffer lives only for that call |
-| `GM48_EVENT_MATCHES` | `"matches"` | `{ matches }`: each `{ id, host_name, players, max_players, metadata }` |
+| `GM48_EVENT_MATCHES` | `"matches"` | `{ matches }`: each `{ id, host_name, player_count, max_players, metadata }` |
 
 The reason macros' values are `"left"`, `"timed_out"`, `"kicked"`, `"replaced"`, `"closed"` and `"lost"`. The state macros' values are `"joining"`, `"lobby"` and `"playing"`. The topology macros' values are `"host"` and `"mesh"`.
 

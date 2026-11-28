@@ -74,13 +74,15 @@ function gm48_wants_input() {
 }
 
 /// Start signing the player in: opens the sign-in screen, or asks gm48.net for a code when the
-/// screens are off.
+/// screens are off. Signed in, or with sign-in already under way, it does nothing, so a call
+/// every Step doesn't start it over.
 /// @return {Bool} True when sign-in started.
 function gm48_sign_in() {
     var _client = gm48_client();
+    if (_client.phase != "signed_out") return false;
     if (is_struct(_client.ui)) {
         _client.ui.open_sign_in();
-        return true;
+        return _client.phase != "signed_out";
     }
     return _client.sign_in();
 }
@@ -123,11 +125,12 @@ function gm48_on(_type, _fn) {
     return gm48_client().on(_type, _fn);
 }
 
-/// Stop hearing an event.
+/// Stop hearing an event. Never creates the client.
 /// @param {Real} _handle What gm48_on() returned.
 /// @return {Bool} True when a listener was removed.
 function gm48_off(_handle) {
-    return gm48_client().off(_handle);
+    if (!variable_global_exists("gm48") || !is_struct(global.gm48)) return false;
+    return global.gm48.off(_handle);
 }
 
 /// The multiplayer module, or undefined after saying it is off.
@@ -160,6 +163,7 @@ function _gm48_hosting(_multiplayer, _name) {
 /// Open an online match and take the host seat. Signed out, it opens sign-in first and carries
 /// on by itself once the player signs in. What happens next arrives as events. Safe every Step:
 /// the same call again sends nothing; a different one while in a match says to leave first.
+/// After the call failed or its match ended, it is sent again only after a Step without it.
 /// @param {Struct} [_options] { max_players (2 to 16, default 4), topology (GM48_TOPOLOGY_HOST or GM48_TOPOLOGY_MESH), public (default false: friends join by code), metadata (a struct) }
 /// @return {Bool} True when the match is on its way.
 function gm48_host(_options = {}) {
@@ -257,8 +261,8 @@ function gm48_send_bytes(_buffer, _size, _to = undefined) {
     var _multiplayer = _gm48_multiplayer("gm48_send_bytes");
     if (is_undefined(_multiplayer)) return false;
     var _not_buffer = is_undefined(_buffer) || is_string(_buffer) || is_struct(_buffer) || is_array(_buffer) || is_method(_buffer);
-    if (_not_buffer || !buffer_exists(_buffer) || !is_numeric(_size)) {
-        global.gm48._problem("multiplayer:send_bytes_args", "gm48_send_bytes takes a buffer that exists and how many of its bytes to send.");
+    if (_not_buffer || !buffer_exists(_buffer) || !is_numeric(_size) || _size <= 0 || _size > buffer_get_size(_buffer)) {
+        global.gm48._problem("multiplayer:send_bytes_args", "gm48_send_bytes takes a buffer that exists and how many of its bytes to send: more than 0 and no more than the buffer holds.");
         return false;
     }
     return _multiplayer.send_bytes(_buffer, _size, _to);

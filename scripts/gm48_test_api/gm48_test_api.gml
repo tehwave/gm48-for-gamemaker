@@ -66,7 +66,7 @@ function gm48_test_api_multiplayer() {
     _client = gm48_test_multiplayer_client();
     _client._log = function(_line) {};
     global.gm48 = _client;
-    gm48_check(gm48_join({ id: "abc", host_name: "Ada", players: 1, max_players: 4, metadata: {} }) && string_pos("/sessions/abc/join", gm48_test_last_sent().url) > 0, "gm48_join takes a match from gm48_find_matches");
+    gm48_check(gm48_join({ id: "abc", host_name: "Ada", player_count: 1, max_players: 4, metadata: {} }) && string_pos("/sessions/abc/join", gm48_test_last_sent().url) > 0, "gm48_join takes a match from gm48_find_matches");
     gm48_check(!gm48_join({ name: "no id" }) && gm48_test_last_problem() == "gm48_join takes the six-character code or a match from gm48_find_matches.", "a struct without an id is refused");
     gm48_test_reply(_client, 200, gm48_test_session_reply(1));
     _client.multiplayer.relay.state = "welcomed";
@@ -194,7 +194,7 @@ function gm48_test_api_multiplayer_safe() {
     _c.multiplayer.relay.slot = 0;
     _c.multiplayer._state = GM48_MATCH_LOBBY;
     gm48_check(!gm48_kick("two") && gm48_test_last_problem() == "gm48_kick takes the player's slot, a number from gm48_match().players.", "gm48_kick wants a slot number");
-    gm48_check(!gm48_send_bytes("text", 4) && gm48_test_last_problem() == "gm48_send_bytes takes a buffer that exists and how many of its bytes to send.", "gm48_send_bytes wants a buffer");
+    gm48_check(!gm48_send_bytes("text", 4) && gm48_test_last_problem() == "gm48_send_bytes takes a buffer that exists and how many of its bytes to send: more than 0 and no more than the buffer holds.", "gm48_send_bytes wants a buffer");
     var _buffer = buffer_create(4, buffer_fixed, 1);
     buffer_delete(_buffer);
     var _said = array_length(_c.problems);

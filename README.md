@@ -48,7 +48,7 @@ gm48_show_leaderboard("High Score");
 
 `score` is your own score variable: use whatever your game keeps its points in.
 
-Both are safe to call every Step: the same score on the same board within two seconds is sent once, and a board that is already open stays as it is.
+Both are safe to call every Step: the same score on the same board is sent once while the calls keep coming, and a board that is already open stays as it is. Once the player closes the board, the same call opens it again only after a Step without it.
 
 The board ranks one best score per player, the way you set it up on gm48.net: higher or lower is better, numbers or times.
 
@@ -128,7 +128,7 @@ In runs started from GameMaker, the same sentence also shows in a small panel in
 | gm48.net could not load this game (500). It tries again when the player signs in. | gm48.net had a problem. Try again in a moment. |
 | gm48_award: there's no achievement called "First Fligt". This game's achievements are: First Flight, Night Owl. | Use one of the names it lists, or copy the line again with **Copy GML**. Case and extra spaces don't matter. |
 | gm48_submit_score: there's no leaderboard called "Hi Score". This game's leaderboards are: High Score. | The same for leaderboards. `gm48_show_leaderboard` says it the same way. |
-| gm48_award needs achievements: set modules.achievements to true in gm48_game. | Turn the module on in `gm48_game`. The same line comes for leaderboards and multiplayer. |
+| gm48_award needs achievements: set modules.achievements to true in gm48_game. | Turn the module on in `gm48_game`. A similar line comes for leaderboards and multiplayer. |
 | gm48_show_leaderboard draws the package's screens, which are off (ui.enabled in gm48_config). | Set `ui.enabled` back to `true` in `gm48_config`, or draw the board yourself (Going Further). |
 | gm48_on: there's no event called "earnd". Use one of the GM48_EVENT_ macros. | Pass a macro such as `GM48_EVENT_EARNED`, not text. |
 
@@ -155,7 +155,7 @@ earned = gm48_on(GM48_EVENT_EARNED, function(_event) {
 | --- | --- |
 | `GM48_EVENT_EARNED` | `uuid`, `name`, `held`: an achievement was earned. `held` is `true` while it waits for the player to sign in; it is said again with `held: false` when it lands. |
 | `GM48_EVENT_SCORED` | `id`, `name`, `value`, `held`: a score was stored, or kept while signed out. |
-| `GM48_EVENT_FAILED` | `feature`, `id`, `reason`: `feature` is `"setup"` for a `[gm48]` line, with the sentence in `reason`, or `"multiplayer"` when a multiplayer call failed. |
+| `GM48_EVENT_FAILED` | `feature`, `id`, `reason`: `feature` is `"setup"` for a `[gm48]` line, with the sentence in `reason`; `"achievements"` when gm48.net refused an award, with its UUID in `id`; `"leaderboards"` when a score or a page failed, with the board's ID in `id`; or `"multiplayer"` when a multiplayer call failed. `reason` is a sentence to show the player, except for `"setup"`. |
 | `GM48_EVENT_SIGNED_IN` | `user`: the player signed in. |
 | `GM48_EVENT_SIGNED_OUT` | none |
 | `GM48_EVENT_CATALOG` | `loaded`, `failed`: the game's achievements and leaderboards arrived from gm48.net, or could not. |
@@ -223,7 +223,7 @@ Multiplayer is the hardest feature; most jam games don't need it. Turn it on wit
 
 ### Host or Join
 
-One player hosts and shares a six-character code. The others join with it. Signed out, both open the sign-in screen and carry on by themselves once the player signs in. Both are safe to call every Step.
+One player hosts and shares a six-character code. The others join with it. Signed out, both open the sign-in screen and carry on by themselves once the player signs in. Both are safe to call every Step. After a join or host that failed, or a match that ended without the player leaving (a kick, say), the same call is sent again only after a Step without it.
 
 ```gml
 gm48_host({ max_players: 4 });  // open a match and take the host seat
@@ -241,7 +241,7 @@ if (_match != undefined && _match.code != "") draw_text(x, y, "Join code: " + _m
 
 ### Send and Receive
 
-Send a struct, array, string or number of up to 2047 bytes. It arrives at the others as `GM48_EVENT_MESSAGE`, with the data as you sent it:
+Send a struct, array, string or number of up to 2047 bytes once written as JSON. It arrives at the others as `GM48_EVENT_MESSAGE`, with the data as you sent it:
 
 ```gml
 gm48_send({ dx: 1, dy: 0 });
@@ -271,7 +271,7 @@ The host is always slot 0. In a host match, a player's send goes to the host and
 | `GM48_EVENT_MATCH_STARTED` | `match` |
 | `GM48_EVENT_MATCH_ENDED` | `reason`, `message`: `reason` is `GM48_REASON_LEFT`, `GM48_REASON_CLOSED`, `GM48_REASON_KICKED` or `GM48_REASON_LOST`, and `message` is a sentence to show the player. |
 | `GM48_EVENT_MESSAGE` | `from`, `player`, `data` |
-| `GM48_EVENT_MATCHES` | `matches`: each `{ id, host_name, players, max_players, metadata }`. |
+| `GM48_EVENT_MATCHES` | `matches`: each `{ id, host_name, player_count, max_players, metadata }`. |
 
 `gm48_match()` is the match you're in, or `undefined`:
 
@@ -284,7 +284,7 @@ A mistake in a multiplayer call is a `[gm48]` line too, such as "gm48_host: you'
 
 ### For Experts
 
-`gm48_send_bytes(buffer, size, slot)` sends a buffer's first bytes instead of data, up to 2047. They arrive as `GM48_EVENT_BYTES` with `from`, `player`, `buffer` and `size`. The buffer lives only for that call, so copy what you need.
+`gm48_send_bytes(buffer, size, slot)` sends a buffer's first `size` bytes instead of data: more than 0, no more than the buffer holds, and up to 2047. They arrive as `GM48_EVENT_BYTES` with `from`, `player`, `buffer` and `size`. The buffer lives only for that call, so copy what you need.
 
 ## Security
 

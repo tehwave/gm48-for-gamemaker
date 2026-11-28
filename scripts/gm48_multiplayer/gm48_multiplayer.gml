@@ -50,6 +50,8 @@ function GM48Multiplayer(_core) constructor {
     _held = undefined;      // { name, method, path, body, code }: asked for while a left seat was still on its way
     _declined_key = "";     // the call whose sign-in the player closed; it doesn't reopen sign-in...
     _declined_seen = false; // ...until a Step passes without it
+    _spent_key = "";        // the seat call that failed or whose match ended; it isn't sent again...
+    _spent_seen = false;    // ...until a Step passes without it
 
     // Sign-in closed, or another panel opened, before the player signed in: the match they
     // asked for is dropped.
@@ -373,6 +375,7 @@ function GM48Multiplayer(_core) constructor {
     static _closed = function(_event) {
         var _joining = _state == GM48_MATCH_JOINING;
         _state = "";
+        _spend();
         if (_joining) {
             var _reason = _event.message != "" ? _event.message : "Could not join the match.";
             message = _reason;
@@ -394,15 +397,26 @@ function GM48Multiplayer(_core) constructor {
 
     /// Ask gm48.net for a seat. The same call as the one in progress sends nothing and
     /// returns true; a different one while in a match is refused. Asked while a seat the
-    /// player left is still on its way, it waits for that reply.
+    /// player left is still on its way, it waits for that reply. After the call failed or
+    /// its match ended, the same call isn't sent again until a Step passes without it.
     static _seat = function(_name, _method, _path_text, _body, _code_text) {
         if (!_client.ready) return false;
         var _key = _name + " " + _path_text + " " + _body;
         var _waiting_for_left = busy && _abandoned;
-        if (_state != "" || (_waiting_for_left && is_struct(_held))) {
+        var _fn = _name == "host" ? "gm48_host" : "gm48_join";
+        if (_state != "") {
             if (_key == _seat_key) return true;
-            var _fn = _name == "host" ? "gm48_host" : "gm48_join";
             _client._problem("multiplayer:in_match:" + _fn, _fn + ": you're already in a match. Call gm48_leave first.");
+            return false;
+        }
+        if (_waiting_for_left && is_struct(_held)) {
+            if (_key == _seat_key) return true;
+            _client._problem("multiplayer:held:" + _fn, _fn + ": the last call waits for the match you left to close. Call gm48_leave to cancel it.");
+            return false;
+        }
+        if (_key == _spent_key) {
+            // It failed, or its match ended: a call every Step doesn't ask again at once.
+            _spent_seen = true;
             return false;
         }
         if (_waiting_for_left) {
@@ -460,7 +474,15 @@ function GM48Multiplayer(_core) constructor {
             return;
         }
         if (_state == GM48_MATCH_JOINING) _state = "";
+        _spend();
         _fail(_call, _status, _data);
+    };
+
+    /// The seat call failed or its match ended: the same call isn't sent again until a
+    /// Step passes without it.
+    static _spend = function() {
+        _spent_key = _seat_key;
+        _spent_seen = true;
     };
 
     /// The seat asked for while a left one was on its way, now that its reply is handled.
@@ -513,7 +535,7 @@ function GM48Multiplayer(_core) constructor {
             array_push(_matches, {
                 id: gm48_field(_row, "id"),
                 host_name: string(gm48_field(gm48_field(_row, "host", {}), "name", "")),
-                players: gm48_field(_row, "player_count", 0),
+                player_count: gm48_field(_row, "player_count", 0),
                 max_players: gm48_field(_row, "max_players", 0),
                 metadata: gm48_field(_row, "metadata", {}),
             });
@@ -554,6 +576,8 @@ function GM48Multiplayer(_core) constructor {
         // A declined call may open sign-in again once a Step passes without it.
         if (!_declined_seen) _declined_key = "";
         _declined_seen = false;
+        if (!_spent_seen) _spent_key = "";
+        _spent_seen = false;
         _say_pending();
         relay.step();
         var _events = _take_relay_events();
@@ -583,7 +607,7 @@ function GM48Multiplayer(_core) constructor {
         if (!is_undefined(_after_sign_in)) {
             if (_after_sign_in.key == _key) return true; // sign-in is already open for it
             var _fn = _action == "host" ? "gm48_host" : "gm48_join";
-            _client._problem("multiplayer:in_match:" + _fn, _fn + ": you're already in a match. Call gm48_leave first.");
+            _client._problem("multiplayer:waiting_sign_in:" + _fn, _fn + ": waiting for the player to sign in for the last call. Call gm48_leave to cancel it.");
             return false;
         }
         _after_sign_in = { action: _action, argument: _argument, key: _key };

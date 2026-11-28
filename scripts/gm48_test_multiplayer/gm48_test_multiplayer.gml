@@ -81,7 +81,10 @@ function gm48_test_multiplayer() {
     gm48_test_reply(_client, 204, "");
 
     // A connection that dies before WELCOME also gets one fresh ticket: GameMaker does not
-    // report the relay's close code.
+    // report the relay's close code. The failed code isn't asked for again until a Step
+    // passes without the call.
+    _multiplayer._step();
+    _multiplayer._step();
     _multiplayer.join_code("abc123");
     gm48_test_reply(_client, 200, gm48_test_session_reply(1));
     array_push(_multiplayer.relay._events, { type: "closed", code: 0, message: "Could not join the match.", welcomed: false });
@@ -96,7 +99,9 @@ function gm48_test_multiplayer() {
     gm48_check(is_undefined(_multiplayer.session) && is_undefined(_multiplayer.match()) && _multiplayer.role == "", "a lost connection forgets the session");
     gm48_check(gm48_test_last_sent().method == "POST" && string_pos("/leave", gm48_test_last_sent().url) > 0, "a peer whose connection ended tells gm48.net it left");
     gm48_test_reply(_client, 204, "");
-    gm48_check(_multiplayer.join_code("abc123"), "the lobby works again after a lost connection");
+    _multiplayer._step();
+    _multiplayer._step();
+    gm48_check(_multiplayer.join_code("abc123"), "the lobby works again after a lost connection and a Step without the call");
     gm48_test_reply(_client, 200, gm48_test_session_reply(1));
 
     // A peer leaves through the leave endpoint.
@@ -115,7 +120,7 @@ function gm48_test_multiplayer() {
     var _found = _heard[array_length(_heard) - 1];
     gm48_check(_found.type == GM48_EVENT_MATCHES && array_length(_found.matches) == 1, "find says the matches");
     var _row = _found.matches[0];
-    gm48_check(_row.id == "s-1" && _row.host_name == "Ada" && _row.players == 1 && _row.max_players == 4 && _row.metadata.mode == "duel", "each match has its id, host, size and metadata");
+    gm48_check(_row.id == "s-1" && _row.host_name == "Ada" && _row.player_count == 1 && _row.max_players == 4 && _row.metadata.mode == "duel", "each match has its id, host, size and metadata");
     gm48_check(array_length(_multiplayer.sessions) == 1 && _multiplayer.sessions[0].id == "s-1", "find keeps the sessions");
     _multiplayer.join("s-1");
     gm48_check(gm48_test_last_sent().url == "https://gm48.test/api/v4/games/12/sessions/s-1/join", "join uses the session's ID");
