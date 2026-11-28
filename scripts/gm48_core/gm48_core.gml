@@ -1,6 +1,6 @@
 /// gm48.net for GameMaker: the client that obj_gm48 creates as global.gm48.
 ///
-/// START HERE: paste your setup block into a script named gm48_game, then call the gm48_
+/// START HERE: paste your setup code into a script named gm48_game, then call the gm48_
 /// functions (gm48_award, gm48_submit_score, gm48_show_leaderboard; see gm48_api). The first
 /// call creates obj_gm48 and this client for you. global.gm48 is for experts.
 /// Every call returns at once; replies arrive in obj_gm48's Async events, so your game keeps
@@ -114,9 +114,9 @@ function GM48(_config) constructor {
     /// Restore a saved sign-in (desktop builds). obj_gm48 calls this once.
     static start = function() {
         if (!config.has_game_script) {
-            _problem("game_script", "Create a script named gm48_game and paste the setup block from your game's GameMaker page on gm48.net into it.");
+            _problem("game_script", "Create a script named gm48_game and paste into it the setup code from your game's dashboard on gm48.net, under gm48.net in your game.");
         } else {
-            if (config.game_id <= 0 || config.client_id == "") _problem("ids", "gm48_game has no Game ID or Client ID. Copy the setup block from your game's GameMaker page on gm48.net again.");
+            if (config.game_id <= 0 || config.client_id == "") _problem("ids", "gm48_game has no Game ID or Client ID. Copy the setup code again from your game's dashboard on gm48.net, under gm48.net in your game.");
             if (!_has_https(config.base_url)) _problem("base_url", "base_url in gm48_game must start with https://.");
         }
         if (config.game_id > 0) load_catalog();
@@ -248,7 +248,7 @@ function GM48(_config) constructor {
     static sign_in = function() {
         if (phase != "signed_out") return false;
         if (config.game_id <= 0 || config.client_id == "") {
-            _fail_sign_in("gm48_game has no Game ID or Client ID. Copy the setup block from your game's GameMaker page on gm48.net again.");
+            _fail_sign_in("gm48_game has no Game ID or Client ID. Copy the setup code again from your game's dashboard on gm48.net, under gm48.net in your game.");
             return false;
         }
         if (!_has_https(config.base_url)) {
@@ -595,7 +595,7 @@ function GM48(_config) constructor {
             if (is_struct(ui)) ui._on_catalog_failed();
             last_error = "Could not load this game from gm48.net.";
             if (_status == 404) {
-                _problem("catalog_404", "Game ID " + string(config.game_id) + " isn't on gm48.net. Copy the setup block from your game's GameMaker page again.");
+                _problem("catalog_404", "Game ID " + string(config.game_id) + " isn't on gm48.net. Copy the setup code again from your game's dashboard on gm48.net, under gm48.net in your game.");
             } else if (_status <= 0) {
                 _problem("catalog_offline", "Could not reach " + config.base_url + ". Your game keeps working, and gm48 tries again when the player signs in.");
             } else {

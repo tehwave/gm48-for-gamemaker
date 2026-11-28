@@ -10,7 +10,7 @@ if (!is_struct(_achievements)) {
 var _catalog = global.gm48.catalog;
 var _count = min(array_length(_achievements.items), 8);
 if (!_catalog.loaded || _count == 0) {
-    var _text = "Add an achievement on your game's GameMaker page on gm48.net.";
+    var _text = "Add an achievement under gm48.net in your game on gm48.net.";
     if (!_catalog.loaded) _text = _catalog.failed ? "This game didn't load from gm48.net. GameMaker's Output window says why." : "Loading…";
     example_message(example_panel(240, 150, 800, 170), "Achievements in this game", _text);
     example_prompts([["Esc", "Back"]]);

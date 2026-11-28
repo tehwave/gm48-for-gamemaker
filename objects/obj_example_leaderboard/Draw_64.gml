@@ -9,7 +9,7 @@ if (!is_struct(example_module("leaderboards"))) {
 } else if (!_catalog.loaded) {
     example_message(_inner, "Leaderboard", _catalog.failed ? "This game didn't load from gm48.net. GameMaker's Output window says why." : "Loading…");
 } else if (board == "") {
-    example_message(_inner, "Leaderboard", "Add a leaderboard on your game's GameMaker page on gm48.net.");
+    example_message(_inner, "Leaderboard", "Add a leaderboard under gm48.net in your game on gm48.net.");
 } else {
     example_message(_inner, "Leaderboard closed", "Go back to the menu to open it again.");
 }
