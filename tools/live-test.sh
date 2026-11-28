@@ -2,7 +2,8 @@
 # Live check against a local gm48.net and relay. The catalog loads without a sign-in, an award
 # and a score made signed out are held, then two real clients sign in with the device
 # flow (the held award and score land), submit scores (one over the leaderboard's limit), award an achievement, play a match
-# through the relay, and restore a saved desktop sign-in. The run passes on "GM48LIVE PASS".
+# through the relay (the player leaves, rejoins and is kicked), and restore a saved desktop sign-in. The run passes on
+# "GM48LIVE PASS 13 checks".
 #
 # usage: tools/live-test.sh <gm48.net checkout> <gm48-game-relay checkout> <records.json>
 #
@@ -21,6 +22,13 @@ RECORDS="${3:?records.json}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PORT=8787
 field() { python3 -c "import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])" "$RECORDS" "$1"; }
+
+# Another relay already on the port would answer instead of this checkout's, and this one
+# would fail to start without a word: stop instead.
+if curl -sf "http://127.0.0.1:$PORT/healthz" > /dev/null 2>&1; then
+  echo "Port $PORT already has a relay (lsof -nP -iTCP:$PORT -sTCP:LISTEN shows which). Stop it, then run this again." >&2
+  exit 2
+fi
 
 (cd "$RELAY" && GM48_CALLBACK_URL= LOG_LEVEL=warn PORT=$PORT exec node src/server.js > "${TMPDIR:-/tmp}/gm48-relay.log" 2>&1) &
 RELAY_PID=$!

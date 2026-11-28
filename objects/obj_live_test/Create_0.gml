@@ -1,5 +1,6 @@
 /// @description Live check against a local gm48.net and relay: two real clients sign in,
-/// submit scores, award an achievement, play a match and restore a saved sign-in.
+/// submit scores, award an achievement, play a match (a leave, a rejoin and a kick) and
+/// restore a saved sign-in.
 /// Run with tools/live-test.sh, which approves each sign-in code in the local database.
 exception_unhandled_handler(function(_exception) {
     show_debug_message("GM48LIVE FAIL unhandled: " + string(_exception.longMessage));
@@ -36,6 +37,10 @@ host_joined = false;
 peer_joined = false;
 host_heard_peer = false;
 host_saw_leave = false;
+host_saw_rejoin = false;
+host_saw_kick = false;
+peer_heard_kick = false;
+match_code = "";
 
 // The match is heard through events, as a game hears it.
 host.on(GM48_EVENT_MATCH_JOINED, function(_event) { host_joined = true; });
@@ -45,6 +50,11 @@ host.on(GM48_EVENT_MESSAGE, function(_event) {
 });
 host.on(GM48_EVENT_PLAYER_LEFT, function(_event) {
     if (_event.player.slot == 1 && _event.reason == GM48_REASON_LEFT) host_saw_leave = true;
+    if (_event.reason == GM48_REASON_KICKED) host_saw_kick = true;
+});
+host.on(GM48_EVENT_PLAYER_JOINED, function(_event) { host_saw_rejoin = host_saw_leave; });
+peer.on(GM48_EVENT_MATCH_ENDED, function(_event) {
+    if (_event.reason == GM48_REASON_KICKED) peer_heard_kick = true;
 });
 results = [];
 last_http_error = "";

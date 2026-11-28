@@ -7,7 +7,7 @@ if (!is_undefined(restored)) restored.step();
 if (step == "passed" || string_pos("failed", step) == 1) exit;
 var _limit = step == "approve" ? 180000 : 45000;
 if (current_time - step_started > _limit) {
-    fail("timed out");
+    fail(step == "kick_wait" ? "timed out (host heard the kick: " + string(host_saw_kick) + ", player heard it: " + string(peer_heard_kick) + ")" : "timed out");
     exit;
 }
 
@@ -143,6 +143,7 @@ switch (step) {
     case "host_wait":
         if (host_joined) {
             var _code = host.multiplayer.match().code;
+            match_code = _code;
             peer.multiplayer.join_code(_code);
             advance("join_wait", "hosted a session; join code " + _code);
         } else if (host.multiplayer.message != "") {
@@ -173,8 +174,34 @@ switch (step) {
 
     case "leave_wait":
         if (host_saw_leave) {
+            peer_joined = false;
+            peer.multiplayer.join_code(match_code);
+            advance("rejoin_wait", "host saw the player leave");
+        }
+        break;
+
+    case "rejoin_wait":
+        if (peer_joined && host_saw_rejoin) {
+            // The host kicks the player as a game does, through gm48_kick.
+            var _saved = variable_global_exists("gm48") ? global.gm48 : undefined;
+            global.gm48 = host;
+            var _kicked = gm48_kick(peer.multiplayer.match().slot);
+            global.gm48 = _saved;
+            if (!_kicked) {
+                fail("the host could not kick the player");
+                exit;
+            }
+            step = "kick_wait";
+        } else if (peer.multiplayer.message != "" && !peer_joined) {
+            fail("rejoining failed: " + peer.multiplayer.message);
+            exit;
+        }
+        break;
+
+    case "kick_wait":
+        if (host_saw_kick && peer_heard_kick) {
             host.multiplayer.leave();
-            advance("restore", "host saw the player leave");
+            advance("restore", "the player rejoined and was kicked: both clients heard GM48_REASON_KICKED");
         }
         break;
 

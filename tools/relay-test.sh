@@ -2,11 +2,18 @@
 # Live check against a local gm48 game relay: a host and a peer connect from one GameMaker
 # run, the peer sends a byte to the host, and the run passes on "GM48RELAY PASS".
 #
-# usage: tools/relay-test.sh <path to a gm48-game-relay checkout with node_modules>
+# usage: [GM48_RELAY_PORT=8788] tools/relay-test.sh <path to a gm48-game-relay checkout with node_modules>
 set -u
 RELAY="${1:?usage: tools/relay-test.sh <gm48-game-relay checkout>}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-PORT=8787
+PORT="${GM48_RELAY_PORT:-8787}" # another port when 8787 is taken; the live check can't move, gm48.net names 8787
+
+# Another relay already on the port would answer instead of this checkout's, and this one
+# would fail to start without a word: stop instead.
+if curl -sf "http://127.0.0.1:$PORT/healthz" > /dev/null 2>&1; then
+  echo "Port $PORT already has a relay (lsof -nP -iTCP:$PORT -sTCP:LISTEN shows which). Stop it, then run this again." >&2
+  exit 2
+fi
 
 (cd "$RELAY" && GM48_CALLBACK_URL= LOG_LEVEL=warn PORT=$PORT exec node src/server.js > "${TMPDIR:-/tmp}/gm48-relay.log" 2>&1) &
 RELAY_PID=$!

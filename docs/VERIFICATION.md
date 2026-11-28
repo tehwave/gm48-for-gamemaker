@@ -69,9 +69,9 @@ Each is sharp, inside the safe margin, and free of overlap. The same screenshot 
 
 ## Live check against a local gm48.net
 
-`tools/live-test.sh <gm48.net checkout> <relay checkout> <records.json>` runs `rm_live_test` against a local gm48.net (served as `https://gm48.test`; the package refuses an address without https) and a local relay. The catalog loads without a sign-in, and an award and a score are made while signed out. Then two clients sign in with the device flow (the script approves each code in the local database for a test user), the held award and score land, and they submit scores, open the board on the player's page, award an achievement, host and join a match, and restore a saved sign-in.
+`tools/live-test.sh <gm48.net checkout> <relay checkout> <records.json>` runs `rm_live_test` against a local gm48.net (served as `https://gm48.test`; the package refuses an address without https) and a local relay. The catalog loads without a sign-in, and an award and a score are made while signed out. Then two clients sign in with the device flow (the script approves each code in the local database for a test user), the held award and score land, and they submit scores, open the board on the player's page, award an achievement, host and join a match, leave it, rejoin it and get kicked from it, and restore a saved sign-in. A full run is `GM48LIVE PASS 13 checks`.
 
-Desktop (macOS, VM), `GM48LIVE PASS 12 checks` (latest run 2026-11-28, with fresh records), and earlier the GX.games browser runtime (`gm-cli package --target operagx`, served from `http://localhost:8766` in Chromium), `GM48LIVE PASS 12 checks`, whose last check is that the browser build keeps no saved sign-in:
+Desktop (macOS, VM), `GM48LIVE PASS 12 checks` (latest run 2026-11-28, with fresh records, before the kick check was added), and earlier the GX.games browser runtime (`gm-cli package --target operagx`, served from `http://localhost:8766` in Chromium), `GM48LIVE PASS 12 checks`, whose last check is that the browser build keeps no saved sign-in:
 
 - The catalog loads without a token, and an award and a score made signed out are held.
 - Device sign-in for two players, and the host's profile loads.
@@ -79,6 +79,7 @@ Desktop (macOS, VM), `GM48LIVE PASS 12 checks` (latest run 2026-11-28, with fres
 - A score is stored without a Game-Token, and one over the leaderboard's highest score is refused with "The score is outside this leaderboard's limits."
 - The board opens on the player's page with their best and rank, and the achievement is awarded without a Game-Token.
 - A session is hosted, a second player joins by code, the host receives the player's message through the relay, and the host sees the player leave.
+- The player rejoins by code and the host kicks them with `gm48_kick`: the player's client ends the match with `GM48_REASON_KICKED`, and the host hears the player leave with `GM48_REASON_KICKED`. This needs a relay that tells the kicked player why (gm48-game-relay 2c84884 or later).
 - A saved desktop sign-in restores after a restart (desktop), or no sign-in is kept (browser).
 
 The live check does not draw the screens, so achievement icons loading from gm48.net (and falling back in a browser that refuses them) are covered by the unit checks only.

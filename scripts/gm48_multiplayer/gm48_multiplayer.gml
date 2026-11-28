@@ -545,15 +545,19 @@ function GM48Multiplayer(_core) constructor {
 
     /// A call gm48.net refused, as message and a failed event.
     static _fail = function(_name, _status, _data) {
+        if (_status == 403) {
+            // A refusal is the setup's fault: the developer hears what to fix, the player a plain sentence.
+            _client._problem("multiplayer:refused", "gm48.net refused a multiplayer call. Check that modules.multiplayer is true in gm48_game and that its Game ID and Client ID come from this game's page on gm48.net.");
+        }
         message = _failure(_status, _data);
         _client._emit({ type: GM48_EVENT_FAILED, feature: "multiplayer", id: _name, reason: message });
     };
 
     static _failure = function(_status, _data) {
+        if (_status == 403) return "Online play isn't available for this game right now.";
         var _text = gm48_field(_data, "message", "");
         if (is_string(_text) && _text != "") return _text;
         if (_status == 0) return "Could not reach gm48.net. Try again.";
-        if (_status == 403) return "This game can't use multiplayer yet. Turn on modules.multiplayer in gm48_game.";
         return "gm48.net couldn't do that right now. Try again.";
     };
 

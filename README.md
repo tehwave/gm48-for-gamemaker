@@ -19,7 +19,7 @@ Your game's page on gm48.net is made when you submit your game to the jam. You c
 
 2. **Paste your game's setup block.** On your game's **GameMaker** page on gm48.net, press **Copy GML** under **Set up your game**. In GameMaker's Asset Browser, right-click, choose **Create > Script**, name it `gm48_game`, select everything in it, delete it, and paste. Keep the `function gm48_game()` line as pasted. The block holds your game's Game ID and Client ID, the two values that tell gm48.net which game this is, so you never type them. You do this once.
 
-   ![The Set up your game panel on gm48.net, with the setup block and its Copy GML button](docs/screenshots/20-setup-block.png)
+   ![The Set up your game panel on gm48.net, with the setup block and its Copy GML button](docs/screenshots/gm48net-setup-block.png)
 
 3. **Paste the achievement's line.** On the same page, press **Copy GML** on the achievement's row and paste the line into the event where your game decides the player earned it, for example inside an `if` in your player object's Step event, or in a Collision event:
 
@@ -155,7 +155,7 @@ earned = gm48_on(GM48_EVENT_EARNED, function(_event) {
 | --- | --- |
 | `GM48_EVENT_EARNED` | `uuid`, `name`, `held`: an achievement was earned. `held` is `true` while it waits for the player to sign in; it is said again with `held: false` when it lands. |
 | `GM48_EVENT_SCORED` | `id`, `name`, `value`, `held`: a score was stored, or kept while signed out. |
-| `GM48_EVENT_FAILED` | `feature`, `id`, `reason`: something didn't work, and `reason` says what in one sentence. `feature` is `"achievements"` when gm48.net refused an award (`id` is its UUID), `"leaderboards"` when a score or a page failed (`id` is the board's ID), `"multiplayer"` when a multiplayer call failed (`id` says which), or `"setup"` for a mistake in your setup or your calls (the same sentence as the `[gm48]` line in Output). A `"setup"` reason is written for you, not your players. The others are written for players, so you can show them as they are; the one exception is gm48.net refusing an award or multiplayer for this game, where the sentence tells you what to fix in `gm48_game`. |
+| `GM48_EVENT_FAILED` | `feature`, `id`, `reason`: something didn't work, and `reason` says what in one sentence. `feature` is `"achievements"` when gm48.net refused an award (`id` is its UUID), `"leaderboards"` when a score or a page failed (`id` is the board's ID), `"multiplayer"` when a multiplayer call failed (`id` says which), or `"setup"` for a mistake in your setup or your calls (the same sentence as the `[gm48]` line in Output). A `"setup"` reason is written for you, not your players. The others are written for players, so you can show them as they are. When gm48.net refuses an award or a multiplayer call because of the setup, you get both: a `"setup"` event saying what to fix in `gm48_game`, and the feature's event with a sentence for the player. |
 | `GM48_EVENT_SIGNED_IN` | `user`: the player signed in. |
 | `GM48_EVENT_SIGNED_OUT` | none |
 | `GM48_EVENT_CATALOG` | `loaded`, `failed`: the game's achievements and leaderboards arrived from gm48.net, or could not. |

@@ -113,6 +113,27 @@ function gm48_test_review() {
     gm48_test_reply(_c, 404, {});
     gm48_check(array_length(_failed) == 2 && _failed[1].feature == "leaderboards" && _failed[1].id == 3 && _failed[1].reason == "That leaderboard doesn't exist on gm48.net.", "a failed score is a failed event, in words for players");
 
+    // 4b. A refused award or multiplayer call: the developer hears what to fix, the player a plain sentence.
+    var _refused = [];
+    var _hear_refused = method({ refused: _refused }, function(_e) { array_push(refused, _e); });
+    _c = gm48_test_client_with_catalog({ leaderboards: false, achievements: true, multiplayer: false });
+    _c._log = function(_line) {};
+    gm48_test_sign_in(_c);
+    gm48_test_reply(_c, 200, { data: [] });
+    _c.on(GM48_EVENT_FAILED, _hear_refused);
+    _c.achievements.award("First Flight");
+    gm48_test_reply(_c, 403, { message: "Invalid scope(s) provided." });
+    gm48_check(array_length(_refused) == 2 && _refused[0].feature == "setup" && _refused[0].reason == "gm48.net refused an award. Check that modules.achievements is true in gm48_game and that the achievement belongs to this game.", "a refused award tells the developer what to fix");
+    gm48_check(_refused[1].feature == "achievements" && _refused[1].id == _first && _refused[1].reason == "gm48.net couldn't save this achievement.", "and tells the player plainly");
+    _c = gm48_test_multiplayer_client();
+    _c._log = function(_line) {};
+    _refused = [];
+    _c.on(GM48_EVENT_FAILED, method({ refused: _refused }, function(_e) { array_push(refused, _e); }));
+    _c.multiplayer.host({});
+    gm48_test_reply(_c, 403, { message: "Invalid scope(s) provided." });
+    gm48_check(array_length(_refused) == 2 && _refused[0].feature == "setup" && _refused[0].reason == "gm48.net refused a multiplayer call. Check that modules.multiplayer is true in gm48_game and that its Game ID and Client ID come from this game's page on gm48.net.", "a refused multiplayer call tells the developer what to fix");
+    gm48_check(_refused[1].feature == "multiplayer" && _refused[1].reason == "Online play isn't available for this game right now." && _c.multiplayer.message == _refused[1].reason, "and tells the player plainly");
+
     // 5. gm48_on wants a function, not what it returns.
     _c = gm48_test_client();
     _c._log = function(_line) {};

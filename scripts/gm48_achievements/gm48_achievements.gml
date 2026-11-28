@@ -168,7 +168,11 @@ function GM48Achievements(_core) constructor {
             return;
         }
         var _reason = "Could not reach gm48.net. Retry when you're ready.";
-        if (_status == 403) _reason = "gm48.net refused the award. Check that modules.achievements is on in gm48_game and the achievement belongs to this game.";
+        if (_status == 403) {
+            // A refusal is the setup's fault: the developer hears what to fix, the player a plain sentence.
+            _client._problem("achievements:refused", "gm48.net refused an award. Check that modules.achievements is true in gm48_game and that the achievement belongs to this game.");
+            _reason = "gm48.net couldn't save this achievement.";
+        }
         if (_status == 404) _reason = "That achievement no longer exists on gm48.net.";
         if (_status == 429) {
             _reason = "Too many requests. Wait ten seconds, then retry.";
