@@ -21,6 +21,7 @@ function GM48UI(_core) constructor {
     device = "keyboard";  // "keyboard", "gamepad" or "mouse": the prompts follow the last one used
     best_flash = undefined; // { id, from, to, born } while a new best counts up
     icons = {};           // achievement icon sprites by URL; -1 when one could not load
+    notice = undefined;   // { text, born }: a setup problem on screen, in runs from the IDE only
 
     // Internal state.
     _panel_born = 0;
@@ -43,6 +44,10 @@ function GM48UI(_core) constructor {
     };
     _play_sound = function(_sound) {
         audio_play_sound(_sound, 1, false);
+    };
+    /// True in a run started from the IDE, where setup problems also show on screen.
+    _dev_run = function() {
+        return GM_build_type == "run";
     };
     _input = gm48_ui_default_input(config);
 
@@ -188,6 +193,12 @@ function GM48UI(_core) constructor {
         _step_input();
 
         if (is_struct(best_flash) && _now_ms - best_flash.born > 1200) best_flash = undefined;
+
+        // A notice waits while a panel covers the screen, then shows for eight seconds.
+        if (is_struct(notice)) {
+            if (panel != "none") notice.born = _now_ms;
+            else if (_now_ms - notice.born >= 8000) notice = undefined;
+        }
     };
 
     #endregion
@@ -238,6 +249,14 @@ function GM48UI(_core) constructor {
             if (is_undefined(_old) || is_undefined(_new)) return;
             if (_info.descending ? _new > _old : _new < _old) best_flash = { id: board_id, from: _you.value, to: _event.value, born: _now() };
         }
+    };
+
+    /// Show a setup problem on screen, for the developer, in runs from the IDE. It replaces
+    /// any notice already showing. A built game never shows one.
+    /// @param {String} _text
+    static _notice = function(_text) {
+        if (!_dev_run()) return;
+        notice = { text: _text, born: _now() };
     };
 
     /// Queue a toast. The fields are { uuid, title, description, icon_url, strip }.

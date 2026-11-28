@@ -19,6 +19,7 @@ show_debug_message(gm48_run_suites([
     gm48_test_ui_draw,
     gm48_test_ui_review,
     gm48_test_ui_open_page,
+    gm48_test_ui_notice,
     gm48_test_polish,
     gm48_test_relay_protocol,
     gm48_test_relay,

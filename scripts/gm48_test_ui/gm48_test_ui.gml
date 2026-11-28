@@ -380,3 +380,29 @@ function gm48_test_ui_every_step() {
     gm48_check(global.gm48_test_opens == 2, "after closing, the board opens again");
     _u.dispose();
 }
+
+/// In runs from the IDE, setup problems also show on screen; built games never show them.
+function gm48_test_ui_notice() {
+    var _n = gm48_test_ui_client();
+    _n.ui._dev_run = function() { return true; };
+    _n._log = function(_line) {};
+    _n._problem("x", "First.");
+    _n._problem("y", "Second.");
+    gm48_check(_n.ui.notice.text == "Second.", "the newest notice shows, one at a time");
+    _n._problem("x", "First.");
+    gm48_check(_n.ui.notice.text == "Second.", "a problem already said does not show again");
+    gm48_test_ui_wait(_n, 8100);
+    gm48_check(is_undefined(_n.ui.notice), "a notice leaves after eight seconds");
+    _n.dispose();
+    var _p = gm48_test_ui_client();
+    _p.ui._dev_run = function() { return false; };
+    _p._log = function(_line) {};
+    _p._problem("x", "First.");
+    gm48_check(is_undefined(_p.ui.notice), "a built game never shows notices");
+    _p.dispose();
+    var _b = gm48_ui_notice_rect(gm48_ui_layout(1280, 720, "bottom_left"), 1280, 720);
+    var _r = gm48_ui_notice_rect(gm48_ui_layout(1280, 720, "top_right"), 1280, 720);
+    gm48_check(_b.x > 640 && _r.x < 640, "the notice sits in the bottom corner away from the toasts");
+    var _small = gm48_ui_notice_rect(gm48_ui_layout(320, 180, "top_right"), 320, 180);
+    gm48_check(_small.x >= 0 && _small.x + _small.w <= 320 && _small.y + _small.h <= 180, "the notice fits a small window");
+}

@@ -119,12 +119,12 @@ function GM48(_config) constructor {
         _restore(_saved);
     };
 
-    /// Say a setup problem once, in plain words: in the log, and as a failed event. A key
-    /// already said does nothing, so a call every Step logs a single line.
+    /// Say a setup problem once, in plain words: in the log, as a failed event and, in runs
+    /// from the IDE, on screen. A key already said does nothing, so a call every Step logs a
+    /// single line.
     /// @param {String} _key
     /// @param {String} _text
     /// @return {Bool} True the first time the key is seen.
-    // Task 7 adds the on-screen notice here.
     static _problem = function(_key, _text) {
         for (var _i = 0; _i < array_length(problems); ++_i) {
             if (problems[_i].key == _key) return false;
@@ -132,6 +132,7 @@ function GM48(_config) constructor {
         array_push(problems, { key: _key, text: _text, at: _now() });
         _log("[gm48] " + _text);
         _emit({ type: GM48_EVENT_FAILED, feature: "setup", id: _key, reason: _text });
+        if (is_struct(ui)) ui._notice(_text);
         return true;
     };
 

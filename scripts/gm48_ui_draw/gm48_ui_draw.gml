@@ -49,6 +49,12 @@ function gm48_ui_draw(_ui) {
         _y += (_h + round(12 * _ts)) * _layout.toast_direction;
     }
 
+    // The developer's notice waits while a panel is open, so it never covers one.
+    if (is_struct(_ui.notice) && _ui.panel == "none") {
+        var _notice = gm48_ui_notice_rect(_layout, _view.w, _view.h, _ui.notice.text);
+        gm48_ui_draw_notice(_ui, _notice, _notice.scale);
+    }
+
     matrix_set(matrix_world, _matrix);
     draw_set_font(_font);
     draw_set_colour(_colour);
@@ -265,6 +271,29 @@ function gm48_ui_draw_toast(_ui, _toast, _rect, _s) {
     var _left = _toast.state == "shown" ? 1 - clamp((_elapsed - 200) / _toast.duration, 0, 1) : (_toast.state == "in" ? 1 : 0);
     draw_set_colour(GM48_UI_PRIMARY);
     draw_rectangle(_x + 1, _y + _rect.h - 3 * _s, _x + 1 + (_w - 2) * _left, _y + _rect.h - 1, false);
+    draw_set_alpha(_previous_alpha);
+}
+
+/// The developer's notice, in runs from the IDE only: a setup problem in a corner the toasts
+/// don't use, under a small "For you, not your players" so nobody mistakes it for game text.
+/// @param {Struct.GM48UI} _ui
+/// @param {Struct} _rect { x, y, w, h } from gm48_ui_notice_rect
+/// @param {Real} _s scale
+function gm48_ui_draw_notice(_ui, _rect, _s) {
+    var _born = _ui.notice.born;
+    var _alpha = _ui.progress(_born, 200) * (1 - _ui.progress(_born + 7700, 300));
+    var _previous_alpha = draw_get_alpha();
+    draw_set_alpha(_alpha);
+    var _x = _rect.x, _y = _rect.y, _w = _rect.w;
+    gm48_ui_box(_x, _y, _w, _rect.h, 12 * _s, GM48_UI_PANEL, GM48_UI_HAIRLINE);
+    gm48_ui_logo(_x + 20 * _s, _y + 18 * _s, 14 * _s, _s);
+    gm48_ui_font("small", _s);
+    gm48_ui_text(_x + 20 * _s + 52 * _s, _y + 18 * _s + 7 * _s, "For you, not your players", GM48_UI_FAINT, fa_left, fa_middle);
+    gm48_ui_font("body", _s);
+    draw_set_colour(GM48_UI_TEXT);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+    gm48_ui_text_ext(_x + 20 * _s, _y + 18 * _s + 28 * _s, _ui.notice.text, 24 * _s, _w - 40 * _s);
     draw_set_alpha(_previous_alpha);
 }
 

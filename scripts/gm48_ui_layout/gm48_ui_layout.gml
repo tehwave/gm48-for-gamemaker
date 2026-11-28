@@ -50,7 +50,7 @@ function gm48_ui_view(_gui_w, _gui_h, _app, _win_w, _win_h, _maximised_setting =
 /// @param {String} _corner "top_right", "top_left", "bottom_right" or "bottom_left"
 /// @param {Real} [_user_scale] gm48_config().ui.scale, 1 by default
 /// @return {Struct} { scale, margin, sign_in, sign_in_scale, leaderboard, leaderboard_scale,
-///   toast, toast_scale, toast_direction }. Each rectangle is { x, y, w, h }; toast is the
+///   toast, toast_scale, toast_direction, toast_corner }. Each rectangle is { x, y, w, h }; toast is the
 ///   first toast slot, and toast_direction is 1 when toasts stack down, -1 when up.
 function gm48_ui_layout(_w, _h, _corner = "top_right", _user_scale = 1) {
     var _short = min(_w, _h);
@@ -85,7 +85,26 @@ function gm48_ui_layout(_w, _h, _corner = "top_right", _user_scale = 1) {
         },
         toast_scale: _toast_scale,
         toast_direction: _bottom ? -1 : 1,
+        toast_corner: _corner,
     };
+}
+
+/// Where the developer's notice sits: a bottom corner the toasts don't use (bottom-left, or
+/// bottom-right when toasts are in the bottom-left), as tall as its text. It is narrower than a
+/// toast so it stays clear of the prompt row many games centre along the bottom.
+/// @param {Struct} _layout from gm48_ui_layout
+/// @param {Real} _w canvas width in window pixels
+/// @param {Real} _h canvas height in window pixels
+/// @param {String} [_text] the sentence the notice shows
+/// @return {Struct} { x, y, w, h, scale }
+function gm48_ui_notice_rect(_layout, _w, _h, _text = "") {
+    var _s = _layout.toast_scale;
+    var _nw = min(round(320 * _s), _layout.toast.w);
+    gm48_ui_font("body", _s);
+    var _text_h = _text == "" ? 24 * _s : gm48_ui_height_ext(_text, 24 * _s, _nw - 40 * _s);
+    var _nh = round(18 * _s + 16 * _s + 12 * _s + _text_h + 20 * _s);
+    var _x = _layout.toast_corner == "bottom_left" ? _w - _layout.margin - _nw : _layout.margin;
+    return { x: _x, y: max(_layout.margin, _h - _layout.margin - _nh), w: _nw, h: _nh, scale: _s };
 }
 
 /// Cubic ease-out: fast start, gentle stop. For things that arrive and settle.

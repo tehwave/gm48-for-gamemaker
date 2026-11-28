@@ -46,6 +46,7 @@ global.example_reset_ui = function() {
     _ui.toasts = [];
     _ui._approved_at = -1;
     _ui.best_flash = undefined;
+    _ui.notice = undefined;
 };
 
 /// A toast that has finished arriving.
@@ -159,6 +160,10 @@ scenarios = [
     { name: "18-maximised-toast", room: rm_achievements, setup: function() {
         global.example_reset_ui(); global.example_ready_as("Ada"); global.example_toast("Night Owl", "Light every lantern before dawn", false);
         window_set_size(1000, 700); display_set_gui_maximise();
+    }, after: function() {} },
+    { name: "19-notice", room: rm_achievements, setup: function() {
+        global.example_reset_ui();
+        global.gm48.ui.notice = { text: "gm48_game has no Game ID or Client ID. Copy the setup block from your game's GameMaker page on gm48.net again.", born: current_time - 1000 };
     }, after: function() {} },
     { name: "09-multiplayer-lobby", room: rm_multiplayer, setup: function() { global.example_reset_ui(); global.example_ready_as("Ada"); }, after: function() {} },
     { name: "10-multiplayer-code", room: rm_multiplayer, setup: function() {}, after: function() { with (obj_example_multiplayer) { typing = true; keyboard_string = "K7P"; } } },
