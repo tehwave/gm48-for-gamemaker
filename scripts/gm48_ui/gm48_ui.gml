@@ -40,6 +40,8 @@ function GM48UI(_core) constructor {
     _view = { w: 1280, h: 720, kx: 1, ky: 1, tx: 0, ty: 0 }; // how the game's GUI maps onto the window, from the last draw
     _steps = 0;             // counts Steps, so the Step a panel closes still keeps the input
     _closed_step = -1;
+    _closed_board = -1;     // the board the player closed: a call every Step doesn't reopen it...
+    _closed_board_seen = false; // ...until a Step passes without that call
 
     // Seams that tests replace.
     _now = function() {
@@ -96,9 +98,10 @@ function GM48UI(_core) constructor {
     };
 
     /// Open a leaderboard, on the signed-in player's page (page 1 when signed out). Before the
-    /// catalog loads, a name waits and opens once it has.
+    /// catalog loads, a name waits and opens once it has. Safe every Step: once the player
+    /// closes the board, the same call doesn't reopen it until a Step passes without it.
     /// @param {String|Real} _board The leaderboard's name as on gm48.net, or its ID.
-    /// @return {Bool} False when the name is unknown.
+    /// @return {Bool} False when the name is unknown, or while the player's closing holds.
     static show_leaderboard = function(_board) {
         var _same = is_struct(_waiting_board) && is_string(_board) && is_string(_waiting_board.board) && gm48_name_key(_board) == gm48_name_key(_waiting_board.board);
         if (!_same) _waiting_board = undefined; // a newer call replaces one that waits; the same one keeps its clock
@@ -119,6 +122,10 @@ function GM48UI(_core) constructor {
             _id = real(gm48_name_key(_board));
         }
         if (panel == "leaderboard" && board_id == _id) return true; // already showing it: safe every Step
+        if (_id == _closed_board) {
+            _closed_board_seen = true; // the player closed it: a call every Step leaves it closed
+            return false;
+        }
         _open("leaderboard");
         board_id = _id;
         if (is_struct(_client.leaderboards)) _client.leaderboards.load_page(_id, _client.ready ? "me" : 1);
@@ -133,6 +140,10 @@ function GM48UI(_core) constructor {
         if (panel == "sign_in" && !_client.ready) _client.cancel_sign_in();
         var _closed = panel;
         panel = "none";
+        if (_closed == "leaderboard") {
+            _closed_board = board_id;
+            _closed_board_seen = true;
+        }
         _closed_step = _steps; // the key that closed it must not reach the game this Step
         _sound(config.sound.back);
         _client._emit({ type: GM48_EVENT_CLOSED, panel: _closed, choice: _choice });
@@ -189,6 +200,8 @@ function GM48UI(_core) constructor {
     /// obj_gm48's Step calls this through global.gm48.step().
     static step = function() {
         _steps += 1;
+        if (!_closed_board_seen) _closed_board = -1;
+        _closed_board_seen = false;
         var _now_ms = _now();
         var _device = _input.last_device();
         if (_device != "") device = _device;

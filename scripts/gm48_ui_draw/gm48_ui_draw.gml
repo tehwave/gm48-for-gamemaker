@@ -129,6 +129,16 @@ function gm48_ui_draw_prompt(_ui, _action, _label, _x, _y, _align, _scale, _prim
     return _w;
 }
 
+/// The sign-in panel's line under its heading: why sign-in failed, why the player must sign in
+/// again (a module turned on since they last did), or the usual invitation.
+/// @param {Struct.GM48} _client
+/// @return {String}
+function gm48_ui_sign_in_line(_client) {
+    if (_client.last_error != "" && _client.phase == "signed_out") return _client.last_error;
+    if (_client.sign_in_note != "") return _client.sign_in_note;
+    return "Sign in with your gm48.net account. Your game stays open while you do.";
+}
+
 /// The sign-in panel: where to go, the code, and a waiting line; then who signed in.
 /// @param {Struct.GM48UI} _ui
 /// @param {Struct} _rect { x, y, w, h }
@@ -169,7 +179,7 @@ function gm48_ui_draw_sign_in(_ui, _rect, _s) {
     _y += gm48_ui_height_ext("Keep your scores and achievements", 36 * _s, _w) + 10 * _s;
     gm48_ui_font("body", _s);
     draw_set_colour(GM48_UI_MUTED);
-    var _line = _client.last_error != "" && _client.phase == "signed_out" ? _client.last_error : "Sign in with your gm48.net account. Your game stays open while you do.";
+    var _line = gm48_ui_sign_in_line(_client);
     gm48_ui_text_ext(_x, _y, _line, 27 * _s, _w);
     _y += gm48_ui_height_ext(_line, 27 * _s, _w) + 26 * _s;
 

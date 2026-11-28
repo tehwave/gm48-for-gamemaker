@@ -4,7 +4,7 @@
 /// and modules) live in your gm48_game script, pasted from your game's GameMaker page on gm48.net.
 function gm48_config() {
     return {
-        // Set enabled to false to draw your own screens (copy gm48_ui_draw to start).
+        // Set draw to false to draw your own screens (copy gm48_ui_draw to start); enabled false turns them off.
         ui: {
             enabled: true,
             draw: true,                    // false keeps the screens working and skips only the drawing; draw them yourself from global.gm48.ui

@@ -39,6 +39,7 @@ function GM48(_config) constructor {
     ready = false;          // true once the player is signed in and their profile is loaded
     message = "Sign in with your gm48.net account.";
     last_error = "";
+    sign_in_note = "";      // why the player must sign in again (a module turned on); shown on the sign-in screen until they do
     session_generation = 0; // changes on sign-in and sign-out; reset player progress when it does
     user = { id: 0, name: "", avatar: "" };
     code = undefined;       // { user_code, verification_uri, verification_uri_complete, expires_at } while waiting
@@ -88,6 +89,17 @@ function GM48(_config) constructor {
     _is_browser = function() {
         return gm48_is_browser_platform(os_browser, os_type);
     };
+    /// Write the saved sign-in's fields (strings and numbers) to the auth file.
+    _write_auth = function(_values) {
+        ini_open(_auth_file());
+        var _keys = variable_struct_get_names(_values);
+        for (var _i = 0; _i < array_length(_keys); ++_i) {
+            var _value = _values[$ _keys[_i]];
+            if (is_string(_value)) ini_write_string("auth", _keys[_i], _value);
+            else ini_write_real("auth", _keys[_i], _value);
+        }
+        ini_close();
+    };
 
     // Modules are created after the core's own state, so they can read it.
     if (config.modules.leaderboards) leaderboards = new GM48Leaderboards(self);
@@ -114,7 +126,8 @@ function GM48(_config) constructor {
         for (var _i = 0; _i < array_length(_wanted); ++_i) {
             if (config.modules[$ _wanted[_i][0]] && string_pos(" " + _wanted[_i][0] + " ", _saved_scopes) == 0) {
                 _delete_tokens();
-                message = "This game now has " + _wanted[_i][0] + ". Sign in again to keep your " + _wanted[_i][1] + ".";
+                sign_in_note = "This game now has " + _wanted[_i][0] + ". Sign in again to keep your " + _wanted[_i][1] + ".";
+                message = sign_in_note;
                 return;
             }
         }
@@ -512,6 +525,7 @@ function GM48(_config) constructor {
         ready = true;
         phase = "ready";
         last_error = "";
+        sign_in_note = "";
         message = "Signed in as " + user.name + ".";
         session_generation += 1;
         _save_tokens();
@@ -627,6 +641,10 @@ function GM48(_config) constructor {
         var _known = [GM48_EVENT_EARNED, GM48_EVENT_SCORED, GM48_EVENT_FAILED, GM48_EVENT_SIGNED_IN, GM48_EVENT_SIGNED_OUT, GM48_EVENT_CATALOG, GM48_EVENT_OPENED, GM48_EVENT_CLOSED, GM48_EVENT_MATCH_JOINED, GM48_EVENT_PLAYER_JOINED, GM48_EVENT_PLAYER_LEFT, GM48_EVENT_MATCH_STARTED, GM48_EVENT_MATCH_ENDED, GM48_EVENT_MESSAGE, GM48_EVENT_BYTES, GM48_EVENT_MATCHES];
         if (!is_string(_type) || array_get_index(_known, _type) < 0) {
             _problem("event:" + string(_type), "gm48_on: there's no event called \"" + string(_type) + "\". Use one of the GM48_EVENT_ macros.");
+            return -1;
+        }
+        if (!is_method(_fn) && !(is_numeric(_fn) && script_exists(_fn))) {
+            _problem("event_fn:" + _type, "gm48_on needs a function: pass on_earned, not on_earned().");
             return -1;
         }
         var _handle = _next_handle++;
@@ -746,14 +764,14 @@ function GM48(_config) constructor {
 
     static _save_tokens = function() {
         if (!_storage_allowed() || _access == "") return;
-        ini_open(_auth_file());
-        ini_write_string("auth", "access_token", _access);
-        ini_write_string("auth", "refresh_token", _refresh_token);
-        ini_write_real("auth", "expires_at", _expires_at);
-        ini_write_real("auth", "user_id", user.id);
-        ini_write_string("auth", "name", user.name);
-        ini_write_string("auth", "scopes", _scopes());
-        ini_close();
+        _write_auth({
+            access_token: _access,
+            refresh_token: _refresh_token,
+            expires_at: _expires_at,
+            user_id: user.id,
+            name: user.name,
+            scopes: _scopes(),
+        });
     };
 
     static _delete_tokens = function() {

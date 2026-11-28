@@ -160,6 +160,7 @@ function gm48_test_ui() {
     // Enter and Esc close the board with the player's choice.
     gm48_test_ui_press(_client, "confirm");
     gm48_check(_ui.panel == "none" && _closed[array_length(_closed) - 1].choice == "play_again", "the closed event reports play_again");
+    _ui.step(); _ui.step(); // a Step without the call lets the closed board open again
     _ui.show_leaderboard(3);
     _client._active = undefined;
     _client._queue = [];
@@ -167,6 +168,7 @@ function gm48_test_ui() {
     gm48_check(_closed[array_length(_closed) - 1].choice == "menu" && _closed[array_length(_closed) - 1].panel == "leaderboard", "Esc on the board reports menu");
 
     // A click on a prompt's rectangle counts as its action and switches to the mouse.
+    _ui.step(); _ui.step(); // a Step without the call lets the closed board open again
     _ui.show_leaderboard(3);
     _client._active = undefined;
     _client._queue = [];
@@ -292,6 +294,7 @@ function gm48_test_ui_review() {
     gm48_check(!_ui.wants_input(), "and is false from the next Step");
 
     // Sign-in opened from the board returns to the board when it is left.
+    _ui.step(); // a Step without the call lets the closed board open again
     _ui.show_leaderboard(3);
     gm48_test_reply(_client, 200, gm48_test_page_reply(1, 1, 3, undefined, 1, 3));
     gm48_test_ui_press(_client, "sign_in");
@@ -388,8 +391,11 @@ function gm48_test_ui_every_step() {
     gm48_check(_u.ui.show_leaderboard(3), "showing the open board by ID answers true");
     gm48_check(array_length(global.gm48_sent) == _before && global.gm48_test_opens == 1, "the open board is not reloaded or reopened");
     _u.ui.close();
+    gm48_check(!_u.ui.show_leaderboard(3) && global.gm48_test_opens == 1, "right after the player closes it, the same call doesn't reopen it");
+    _u.ui.step();
+    _u.ui.step();
     _u.ui.show_leaderboard(3);
-    gm48_check(global.gm48_test_opens == 2, "after closing, the board opens again");
+    gm48_check(global.gm48_test_opens == 2, "after closing and a Step without the call, the board opens again");
     _u.dispose();
 }
 
