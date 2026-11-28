@@ -14,7 +14,7 @@ function gm48_ui_draw(_ui) {
     var _halign = draw_get_halign(), _valign = draw_get_valign();
     var _matrix = matrix_get(matrix_world);
     var _saved = gm48_ui_draw_begin();
-    _ui._hits = [];
+    _ui.clear_hits();
 
     // Draw in window pixels: the game's GUI size only stretches its units over the window.
     var _maximised = variable_struct_exists(_ui.config, "gui_maximised") ? _ui.config.gui_maximised : undefined;
@@ -124,7 +124,7 @@ function gm48_ui_draw_prompt(_ui, _action, _label, _x, _y, _align, _scale, _prim
         else gm48_ui_font("small", _scale);
         gm48_ui_text(_left + _pad + _key_w + 10 * _scale, _top + _key_h / 2, _label, _primary ? GM48_UI_ON_PRIMARY : GM48_UI_TEXT, fa_left, fa_middle);
     }
-    array_push(_ui._hits, { action: _action, x: _left, y: _top - _pad, w: _w, h: _key_h + _pad * 2 });
+    _ui.hit(_action, _left, _top - _pad, _w, _key_h + _pad * 2);
     return _w;
 }
 

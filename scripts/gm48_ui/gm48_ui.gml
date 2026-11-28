@@ -53,6 +53,21 @@ function GM48UI(_core) constructor {
 
     #region Public
 
+    /// For your own drawing: add a clickable area. Call clear_hits() once at the start of each draw.
+    /// @param {String} _action "sign_in", "back", "confirm", "page_prev" or "page_next"
+    /// @param {Real} _x Left edge, in the same pixels as pointer()
+    /// @param {Real} _y Top edge
+    /// @param {Real} _w Width
+    /// @param {Real} _h Height
+    static hit = function(_action, _x, _y, _w, _h) {
+        array_push(_hits, { action: _action, x: _x, y: _y, w: _w, h: _h });
+    };
+
+    /// For your own drawing: forget the clickable areas, once at the start of each draw.
+    static clear_hits = function() {
+        _hits = [];
+    };
+
     /// The text for your menu item: "Sign in to gm48" or "Sign out <name>".
     /// @return {String}
     static account_label = function() {

@@ -43,6 +43,18 @@ function gm48_test_ui_visible(_ui) {
 
 /// Checks for GM48UI: the package's own screens, toasts and input.
 function gm48_test_ui() {
+    // Custom drawing: hit areas come from ui.hit, and draw is on by default.
+    var _d = gm48_test_ui_client();
+    _d.ui.show_leaderboard(3);
+    _d.ui.clear_hits();
+    _d.ui.hit("back", 10, 10, 50, 20);
+    _d.ui._input.mouse = [20, 15];
+    _d.ui._input.click = true;
+    _d.ui.step();
+    gm48_check(_d.ui.panel == "none", "a custom hit area closes the board");
+    gm48_check(gm48_config().ui.draw == true, "the package draws its screens by default");
+    _d.dispose();
+
     var _first = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
     var _second = "bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeeee";
 

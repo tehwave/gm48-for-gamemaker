@@ -7,6 +7,7 @@ function gm48_config() {
         // Set enabled to false to draw your own screens (copy gm48_ui_draw to start).
         ui: {
             enabled: true,
+            draw: true,                    // false keeps the screens working and skips only the drawing; draw them yourself from global.gm48.ui
             sign_in_key: gm48_ui_default_sign_in_key(), // F1, or F2 in browsers (where F1 opens help); opens sign-in from a toast's "Sign in" strip
             toast_corner: "top_right",     // or "top_left", "bottom_right", "bottom_left"
             gui_maximised: undefined,      // true if your game calls display_set_gui_maximise(), false if not; undefined guesses
