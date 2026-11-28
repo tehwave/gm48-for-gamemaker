@@ -131,7 +131,9 @@ function gm48_test_multiplayer() {
     _ended = _heard[array_length(_heard) - 1];
     gm48_check(_ended.type == GM48_EVENT_FAILED && _ended.id == "results" && _ended.reason == "Placements need a user_id.", "refused results are a failed event");
 
-    // A refused join shows gm48.net's message.
+    // A refused join shows gm48.net's message. Leave the joined session first.
+    _multiplayer.leave();
+    gm48_test_reply(_client, 200, {});
     _multiplayer.join_code("ZZZZZZ");
     gm48_test_reply(_client, 404, { message: "No session has that join code." });
     _ended = _heard[array_length(_heard) - 1];

@@ -131,11 +131,11 @@ function gm48_off(_handle) {
 }
 
 /// The multiplayer module, or undefined after saying it is off.
-/// @param {String} _name The gm48_ function asking, for the sentence.
+/// @param {String} _name The gm48_ function asking.
 function _gm48_multiplayer(_name) {
     var _client = gm48_client();
     if (!is_struct(_client.multiplayer)) {
-        _client._problem("module:multiplayer", _name + " needs multiplayer: set modules.multiplayer to true in gm48_game.");
+        _client._problem("module:multiplayer", "The multiplayer functions need multiplayer: set modules.multiplayer to true in gm48_game.");
         return undefined;
     }
     return _client.multiplayer;
@@ -158,7 +158,8 @@ function _gm48_hosting(_multiplayer, _name) {
 }
 
 /// Open an online match and take the host seat. Signed out, it opens sign-in first and carries
-/// on by itself once the player signs in. What happens next arrives as events.
+/// on by itself once the player signs in. What happens next arrives as events. Safe every Step:
+/// the same call again sends nothing; a different one while in a match says to leave first.
 /// @param {Struct} [_options] { max_players (2 to 16, default 4), topology (GM48_TOPOLOGY_HOST or GM48_TOPOLOGY_MESH), public (default false: friends join by code), metadata (a struct) }
 /// @return {Bool} True when the match is on its way.
 function gm48_host(_options = {}) {
@@ -229,6 +230,10 @@ function gm48_start_match() {
 function gm48_kick(_slot) {
     var _multiplayer = _gm48_multiplayer("gm48_kick");
     if (is_undefined(_multiplayer) || !_gm48_hosting(_multiplayer, "gm48_kick")) return false;
+    if (!is_numeric(_slot)) {
+        global.gm48._problem("multiplayer:kick_slot", "gm48_kick takes the player's slot, a number from gm48_match().players.");
+        return false;
+    }
     return _multiplayer.kick(_slot);
 }
 
@@ -251,6 +256,11 @@ function gm48_send(_data, _to = undefined) {
 function gm48_send_bytes(_buffer, _size, _to = undefined) {
     var _multiplayer = _gm48_multiplayer("gm48_send_bytes");
     if (is_undefined(_multiplayer)) return false;
+    var _not_buffer = is_undefined(_buffer) || is_string(_buffer) || is_struct(_buffer) || is_array(_buffer) || is_method(_buffer);
+    if (_not_buffer || !buffer_exists(_buffer) || !is_numeric(_size)) {
+        global.gm48._problem("multiplayer:send_bytes_args", "gm48_send_bytes takes a buffer that exists and how many of its bytes to send.");
+        return false;
+    }
     return _multiplayer.send_bytes(_buffer, _size, _to);
 }
 

@@ -31,7 +31,7 @@ function gm48_test_api_multiplayer() {
     global.gm48 = gm48_test_ui_client(); // signed out, multiplayer off
     global.gm48._log = function(_line) {};
     gm48_check(!gm48_host() && global.gm48.problems[array_length(global.gm48.problems) - 1].key == "module:multiplayer", "multiplayer off is said");
-    gm48_check(gm48_test_last_problem() == "gm48_host needs multiplayer: set modules.multiplayer to true in gm48_game.", "the module sentence names gm48_host");
+    gm48_check(gm48_test_last_problem() == "The multiplayer functions need multiplayer: set modules.multiplayer to true in gm48_game.", "the module sentence fits every multiplayer function");
     var _said = array_length(global.gm48.problems);
     gm48_check(!gm48_join("K7PQ2M") && array_length(global.gm48.problems) == _said, "multiplayer off is said once, not once per function");
     gm48_check(is_undefined(gm48_match()) && !gm48_send({ a: 1 }) && !gm48_find_matches() && !gm48_leave(), "every function is safe with multiplayer off");
@@ -97,5 +97,110 @@ function gm48_test_api_multiplayer() {
     gm48_check(array_length(_failed) == 1 && _failed[0].feature == "multiplayer" && _failed[0].reason == "Sign in to play online.", "closing sign-in says sign in to play online");
     gm48_test_sign_in(_client);
     gm48_check(is_undefined(gm48_match()), "a dropped join does not come back after a later sign-in");
+    global.gm48 = _saved;
+}
+
+/// Checks that the gm48_ multiplayer calls are safe to repeat, as a jam game calls them.
+function gm48_test_api_multiplayer_safe() {
+    var _saved = variable_global_exists("gm48") ? global.gm48 : undefined;
+
+    // The same host call twice sends one request.
+    var _c = gm48_test_multiplayer_client();
+    _c._log = function(_line) {};
+    global.gm48 = _c;
+    var _sent = array_length(global.gm48_sent);
+    gm48_host({ max_players: 2 });
+    gm48_check(gm48_host({ max_players: 2 }) && array_length(global.gm48_sent) == _sent + 1 && array_length(_c._queue) == 0, "the same host call again sends nothing and returns true");
+
+    // Hosting while in a lobby is refused, and the match stays.
+    _c = gm48_test_multiplayer_client();
+    _c._log = function(_line) {};
+    global.gm48 = _c;
+    gm48_join("K7PQ2M");
+    gm48_test_reply(_c, 200, gm48_test_session_reply(1));
+    _c.multiplayer.relay.state = "welcomed";
+    _c.multiplayer.relay.slot = 1;
+    _c.multiplayer._state = GM48_MATCH_LOBBY;
+    _sent = array_length(global.gm48_sent);
+    gm48_check(!gm48_host() && gm48_test_last_problem() == "gm48_host: you're already in a match. Call gm48_leave first.", "hosting while in a match says to leave first");
+    gm48_check(array_length(global.gm48_sent) == _sent && array_length(_c._queue) == 0 && gm48_match().state == GM48_MATCH_LOBBY && is_struct(_c.multiplayer.session), "hosting while in a match sends nothing and keeps the match");
+    gm48_check(gm48_join("K7PQ2M") && array_length(global.gm48_sent) == _sent && array_length(_c._queue) == 0, "the same join again while in its match sends nothing");
+    gm48_check(!gm48_join("ABCDEF") && gm48_test_last_problem() == "gm48_join: you're already in a match. Call gm48_leave first.", "a different join while in a match says to leave first");
+
+    // Join, leave and join again before gm48.net answers the first.
+    _c = gm48_test_multiplayer_client();
+    _c._log = function(_line) {};
+    global.gm48 = _c;
+    gm48_join("K7PQ2M");
+    gm48_leave();
+    _sent = array_length(global.gm48_sent);
+    gm48_check(gm48_join("ABCDEF") && gm48_join("ABCDEF") && array_length(global.gm48_sent) == _sent && array_length(_c._queue) == 0, "a join after leaving waits for the left seat's reply");
+    gm48_test_reply(_c, 200, gm48_test_session_reply(1));
+    gm48_check(array_length(global.gm48_mp_connects) == 0, "the left seat's reply connects nothing");
+    gm48_check(string_pos("/leave", gm48_test_last_sent().url) > 0 && gm48_match().state == GM48_MATCH_JOINING, "the left seat is given back, and the new join is under way");
+    gm48_test_reply(_c, 200, {});
+    gm48_check(json_parse(gm48_test_last_sent().body).join_code == "ABCDEF", "the new join is sent after the left seat");
+    gm48_test_reply(_c, 200, gm48_test_session_reply(1));
+    gm48_check(array_length(global.gm48_mp_connects) == 1, "the new join connects");
+
+    // Leaving a join that waits forgets it.
+    _c = gm48_test_multiplayer_client();
+    _c._log = function(_line) {};
+    global.gm48 = _c;
+    gm48_join("K7PQ2M");
+    gm48_leave();
+    gm48_join("ABCDEF");
+    gm48_check(gm48_leave(), "a waiting join can be left");
+    gm48_test_reply(_c, 500, {});
+    gm48_check(is_undefined(gm48_match()) && array_length(_c._queue) == 0, "a waiting join that was left is never sent");
+
+    // Hosting every Step signed out: once the player closes sign-in, it stays closed.
+    _c = gm48_test_client({ leaderboards: false, achievements: false, multiplayer: true });
+    _c._log = function(_line) {};
+    global.gm48 = _c;
+    var _failed = [];
+    gm48_on(GM48_EVENT_FAILED, method({ failed: _failed }, function(_e) { if (_e.feature == "multiplayer") array_push(failed, _e); }));
+    gm48_host();
+    _c.step();
+    gm48_check(gm48_host() && _c.ui.panel == "sign_in", "the same call while sign-in is open keeps it open");
+    _c.ui.close();
+    gm48_check(!gm48_host() && _c.ui.panel == "none", "right after closing sign-in, the same call doesn't open it");
+    _c.step();
+    gm48_host();
+    _c.step();
+    gm48_host();
+    gm48_check(_c.ui.panel == "none" && array_length(_failed) == 1, "hosting every Step after closing sign-in keeps it closed");
+    _c.step();
+    _c.step();
+    gm48_check(gm48_host() && _c.ui.panel == "sign_in", "after a Step without the call, it opens sign-in again");
+
+    // Another panel opening instead of sign-in drops the call.
+    _c = gm48_test_client({ leaderboards: false, achievements: false, multiplayer: true });
+    _c._log = function(_line) {};
+    global.gm48 = _c;
+    _failed = [];
+    gm48_on(GM48_EVENT_FAILED, method({ failed: _failed }, function(_e) { if (_e.feature == "multiplayer") array_push(failed, _e); }));
+    gm48_join("K7PQ2M");
+    _c.ui._open("leaderboard");
+    gm48_check(array_length(_failed) == 1 && _failed[0].reason == "Sign in to play online." && is_undefined(_c.multiplayer._after_sign_in), "another panel instead of sign-in drops the join");
+
+    // Arguments that can't work are said.
+    _c = gm48_test_multiplayer_client();
+    _c._log = function(_line) {};
+    global.gm48 = _c;
+    gm48_host();
+    gm48_test_reply(_c, 201, gm48_test_session_reply(0));
+    _c.multiplayer.relay.state = "welcomed";
+    _c.multiplayer.relay.slot = 0;
+    _c.multiplayer._state = GM48_MATCH_LOBBY;
+    gm48_check(!gm48_kick("two") && gm48_test_last_problem() == "gm48_kick takes the player's slot, a number from gm48_match().players.", "gm48_kick wants a slot number");
+    gm48_check(!gm48_send_bytes("text", 4) && gm48_test_last_problem() == "gm48_send_bytes takes a buffer that exists and how many of its bytes to send.", "gm48_send_bytes wants a buffer");
+    var _buffer = buffer_create(4, buffer_fixed, 1);
+    buffer_delete(_buffer);
+    var _said = array_length(_c.problems);
+    gm48_check(!gm48_send_bytes(_buffer, 4) && array_length(_c.problems) == _said, "a deleted buffer is refused too");
+    _buffer = buffer_create(4, buffer_fixed, 1);
+    gm48_check(!gm48_send_bytes(_buffer, "4"), "gm48_send_bytes wants a size number");
+    buffer_delete(_buffer);
     global.gm48 = _saved;
 }

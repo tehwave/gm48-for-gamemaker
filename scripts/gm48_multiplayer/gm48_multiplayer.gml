@@ -45,15 +45,19 @@ function GM48Multiplayer(_core) constructor {
     _ending = undefined;    // { reason, message } for the relay's coming close
     _seen = {};             // slot => player, so a player who left can still be named
     _pending = [];          // events said on the next Step
-    _after_sign_in = undefined; // { action, argument }: host or join once the player signs in
+    _after_sign_in = undefined; // { action, argument, key }: host or join once the player signs in
+    _seat_key = "";         // the seat call in progress, so the same call again sends nothing
+    _held = undefined;      // { name, method, path, body, code }: asked for while a left seat was still on its way
+    _declined_key = "";     // the call whose sign-in the player closed; it doesn't reopen sign-in...
+    _declined_seen = false; // ...until a Step passes without it
 
-    // Sign-in closed before the player signed in: the match they asked for is dropped.
+    // Sign-in closed, or another panel opened, before the player signed in: the match they
+    // asked for is dropped.
     _client.on(GM48_EVENT_CLOSED, method(self, function(_event) {
-        if (_event.panel != "sign_in" || _client.ready || is_undefined(_after_sign_in)) return;
-        var _call_name = _after_sign_in.action;
-        _after_sign_in = undefined;
-        message = "Sign in to play online.";
-        _client._emit({ type: GM48_EVENT_FAILED, feature: "multiplayer", id: _call_name, reason: message });
+        if (_event.panel == "sign_in") _drop_sign_in_call();
+    }));
+    _client.on(GM48_EVENT_OPENED, method(self, function(_event) {
+        if (_event.panel != "sign_in") _drop_sign_in_call();
     }));
 
     /// The match you're in, or undefined.
@@ -163,6 +167,10 @@ function GM48Multiplayer(_core) constructor {
     /// Leave the match. The host closes it for everyone. gm48.net hears first, then the
     /// relay socket closes: GameMaker sends no WebSocket close frame, so the order matters.
     static leave = function() {
+        if (is_struct(_held)) {
+            _held = undefined; // not sent yet: forget it
+            return true;
+        }
         if (is_undefined(session)) {
             if (_state != GM48_MATCH_JOINING) return false;
             _abandoned = true; // gm48.net is still seating: leave as soon as it answers
@@ -384,12 +392,29 @@ function GM48Multiplayer(_core) constructor {
         _client._emit({ type: GM48_EVENT_MATCH_ENDED, reason: _end.reason, message: _end.message });
     };
 
+    /// Ask gm48.net for a seat. The same call as the one in progress sends nothing and
+    /// returns true; a different one while in a match is refused. Asked while a seat the
+    /// player left is still on its way, it waits for that reply.
     static _seat = function(_name, _method, _path_text, _body, _code_text) {
         if (!_client.ready) return false;
+        var _key = _name + " " + _path_text + " " + _body;
+        var _waiting_for_left = busy && _abandoned;
+        if (_state != "" || (_waiting_for_left && is_struct(_held))) {
+            if (_key == _seat_key) return true;
+            var _fn = _name == "host" ? "gm48_host" : "gm48_join";
+            _client._problem("multiplayer:in_match:" + _fn, _fn + ": you're already in a match. Call gm48_leave first.");
+            return false;
+        }
+        if (_waiting_for_left) {
+            _held = { name: _name, method: _method, path: _path_text, body: _body, code: _code_text };
+            _seat_key = _key;
+            return true;
+        }
         _say_pending(); // a match just left ends before the new one starts
         _ticket_retried = false;
         var _queued = _request_seat(_name, _method, _path_text, _body);
         if (_queued) {
+            _seat_key = _key;
             _call = _name;
             _code = _code_text;
             _hosting = _name == "host";
@@ -422,6 +447,7 @@ function GM48Multiplayer(_core) constructor {
             if (_abandoned) {
                 _abandoned = false;
                 _tell_left();
+                _send_held();
                 return;
             }
             relay.connect(_relay.url, _relay.ticket);
@@ -429,9 +455,20 @@ function GM48Multiplayer(_core) constructor {
         }
         var _was_abandoned = _abandoned;
         _abandoned = false;
-        if (_was_abandoned) return; // nobody waits for this seat any more
+        if (_was_abandoned) { // nobody waits for this seat any more
+            _send_held();
+            return;
+        }
         if (_state == GM48_MATCH_JOINING) _state = "";
         _fail(_call, _status, _data);
+    };
+
+    /// The seat asked for while a left one was on its way, now that its reply is handled.
+    static _send_held = function() {
+        if (!is_struct(_held)) return;
+        var _next = _held;
+        _held = undefined;
+        _seat(_next.name, _next.method, _next.path, _next.body, _next.code);
     };
 
     static _started = function(_status, _data) {
@@ -514,6 +551,9 @@ function GM48Multiplayer(_core) constructor {
     };
 
     static _step = function() {
+        // A declined call may open sign-in again once a Step passes without it.
+        if (!_declined_seen) _declined_key = "";
+        _declined_seen = false;
         _say_pending();
         relay.step();
         var _events = _take_relay_events();
@@ -521,7 +561,9 @@ function GM48Multiplayer(_core) constructor {
     };
 
     /// Host or join now when signed in. Signed out, open sign-in and do it once the player
-    /// signs in; without the package's screens, say that sign-in comes first.
+    /// signs in; without the package's screens, say that sign-in comes first. Safe every Step:
+    /// the same call again while sign-in is open changes nothing, and once the player closes
+    /// sign-in, that call doesn't open it again until a Step passes without it.
     /// @param {String} _action "host", "join" or "join_code"
     /// @param {Any} _argument What that call takes.
     static _when_signed_in = function(_action, _argument) {
@@ -533,10 +575,31 @@ function GM48Multiplayer(_core) constructor {
             _client._problem("multiplayer:signed_out", "Sign the player in first (gm48_sign_in).");
             return false;
         }
-        var _waiting = !is_undefined(_after_sign_in) && _client.ui.panel == "sign_in";
-        _after_sign_in = { action: _action, argument: _argument };
-        if (!_waiting) _client.ui.open_sign_in(); // already open: safe every Step
+        var _key = _action + " " + json_stringify(_argument);
+        if (_key == _declined_key) {
+            _declined_seen = true;
+            return false;
+        }
+        if (!is_undefined(_after_sign_in)) {
+            if (_after_sign_in.key == _key) return true; // sign-in is already open for it
+            var _fn = _action == "host" ? "gm48_host" : "gm48_join";
+            _client._problem("multiplayer:in_match:" + _fn, _fn + ": you're already in a match. Call gm48_leave first.");
+            return false;
+        }
+        _after_sign_in = { action: _action, argument: _argument, key: _key };
+        _client.ui.open_sign_in();
         return true;
+    };
+
+    /// Drop the call waiting for sign-in, with a failed event, unless the player signed in.
+    static _drop_sign_in_call = function() {
+        if (_client.ready || is_undefined(_after_sign_in)) return;
+        var _dropped = _after_sign_in;
+        _after_sign_in = undefined;
+        _declined_key = _dropped.key;
+        _declined_seen = true;
+        message = "Sign in to play online.";
+        _client._emit({ type: GM48_EVENT_FAILED, feature: "multiplayer", id: _dropped.action, reason: message });
     };
 
     static _run = function(_action, _argument) {
@@ -558,6 +621,7 @@ function GM48Multiplayer(_core) constructor {
     static _on_signed_out = function() {
         var _was_in_room = _state == GM48_MATCH_LOBBY || _state == GM48_MATCH_PLAYING;
         if (_state == GM48_MATCH_JOINING) _abandoned = true; // a late seat reply connects nothing
+        _held = undefined;
         relay.close();
         _drop_relay_events();
         session = undefined;
